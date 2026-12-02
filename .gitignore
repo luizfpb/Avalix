@@ -22,3 +22,6 @@ coverage
 
 # Estado local dos emuladores Cloudflare
 .wrangler/
+
+# Conteúdo do Instagram (posts, reels, ferramentas de renderização): fica só local
+/conteudo/

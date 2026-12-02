@@ -10,9 +10,11 @@ export default defineConfig([
   // Scripts operacionais atuais são lintados como Node logo abaixo.
   // Pastas *.local ficam fora do git (amostras de PDF, provas de auditoria):
   // sem isto, o lint local reprovava em arquivo que o CI nunca vê.
+  // A pasta conteudo/ (Instagram: posts, reels, Remotion) também é só local.
   globalIgnores([
     "dist",
     "*.local/**",
+    "conteudo/**",
     "scripts/write-etapa3-files.mjs",
     "scripts/write-etapa3-2-files.mjs",
   ]),
