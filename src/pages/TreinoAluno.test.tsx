@@ -344,14 +344,26 @@ describe('TreinoAluno', () => {
     expect(screen.getByText(/3×8-12/)).toBeTruthy()
   })
 
-  it('abre o vídeo escolhido para o exercício; sem vídeo, oferece a busca', async () => {
+  it('abre a demonstração no treino e volta à mesma série com a carga preenchida', async () => {
     const base = pacote()
     getWorkoutMock.mockResolvedValue(
-      pacote({ exercises: [{ ...base.exercises[0], video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }] })
+      pacote({ exercises: [{ ...base.exercises[0], video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30' }] })
     )
     await abrir()
-    expect(screen.getByRole('link', { name: /Ver vídeo/ }).getAttribute('href'))
-      .toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    fireEvent.change(await campoCarga(), { target: { value: '40' } })
+    expect(document.querySelector('iframe')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Ver vídeo de “Supino reto”/ }))
+    const dialogo = within(screen.getByRole('dialog', { name: 'Supino reto' }))
+    const player = dialogo.getByTitle('Demonstração de Supino reto')
+    const src = new URL(player.getAttribute('src')!)
+    expect(src.origin + src.pathname).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
+    expect(src.searchParams.get('start')).toBe('30')
+    expect(player.getAttribute('referrerpolicy')).toBe('strict-origin')
+    expect(dialogo.getByRole('link', { name: 'Abrir no YouTube' }).getAttribute('href'))
+      .toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30')
+    fireEvent.click(dialogo.getByRole('button', { name: 'Voltar ao exercício' }))
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(await campoCarga()).toHaveProperty('value', '40')
   })
 
   it('pacote sem vídeo (ou de antes da 0042) cai na busca pelo nome', async () => {

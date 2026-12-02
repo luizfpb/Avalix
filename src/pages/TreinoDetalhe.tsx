@@ -689,7 +689,6 @@ export default function TreinoDetalhe() {
                             <ExerciseDemoLink
                               name={exName}
                               video={exerciseVideos[ex.exercise_id] ?? videoOrSearch(null, exName)}
-                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                             />
                           </div>
                           {ex.notes ? <p className="text-xs text-muted-foreground">{ex.notes}</p> : null}

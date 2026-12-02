@@ -51,6 +51,15 @@ const buscar = (texto: string) =>
   fireEvent.change(screen.getByLabelText('Buscar exercício'), { target: { value: texto } })
 
 describe('ExercisePicker', () => {
+  it('abre a demonstração pelo ícone sem adicionar o exercício', () => {
+    const onPick = abrir({ exercises: [{ ...catalogo[0], own_video_url: 'https://youtu.be/EZMYCLKuGow' }] })
+    fireEvent.click(screen.getByRole('button', { name: /Ver vídeo de “Tríceps/ }))
+    expect(screen.getByRole('dialog', { name: catalogo[0].name })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar vídeo' }))
+    expect(onPick).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Buscar exercício')).toBeTruthy()
+  })
+
   it('acha sem acento e fora de ordem', () => {
     abrir()
     buscar('triceps corda')

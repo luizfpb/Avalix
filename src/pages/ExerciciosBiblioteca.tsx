@@ -175,7 +175,7 @@ export default function ExerciciosBiblioteca() {
                     ) : null}
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-1 text-xs sm:justify-end">
-                    <ExerciseDemoLink name={e.name} video={video} className="inline-flex min-h-10 items-center gap-1 px-2 text-muted-foreground hover:text-foreground" />
+                    <ExerciseDemoLink name={e.name} video={video} />
                     {orgId ? (
                       <button
                         onClick={() => setVideoId(videoId === e.id ? null : e.id)}

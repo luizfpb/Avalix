@@ -75,3 +75,15 @@ export function canonicalYoutubeUrl(input: string): string | null {
   const start = parseStart(url.searchParams.get('t') ?? url.searchParams.get('start'))
   return `https://www.youtube.com/watch?v=${id}${start && start < 100000 ? `&t=${start}` : ''}`
 }
+
+export function youtubePlayerLinks(input: string) {
+  const watch = canonicalYoutubeUrl(input)
+  if (!watch) return null
+  const params = new URL(watch).searchParams
+  const embed = new URL(`https://www.youtube-nocookie.com/embed/${params.get('v')}`)
+  embed.searchParams.set('playsinline', '1')
+  embed.searchParams.set('autoplay', '1')
+  const start = params.get('t')
+  if (start) embed.searchParams.set('start', start)
+  return { watch, embed: embed.href }
+}

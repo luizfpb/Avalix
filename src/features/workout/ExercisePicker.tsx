@@ -142,7 +142,7 @@ export function ExercisePicker({
                   {already ? excludedLabel : `${primaryMusclesLabel(e)} · ${equipmentLabel(e.equipment as never)}`}
                 </span>
               </button>
-              <ExerciseDemoLink name={e.name} video={resolveExerciseVideo(e)} label="" className="shrink-0 px-2 text-muted-foreground hover:text-foreground" />
+              <ExerciseDemoLink name={e.name} video={resolveExerciseVideo(e)} iconOnly />
             </li>
           )
         })}

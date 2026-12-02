@@ -707,7 +707,7 @@ export default function TreinoAluno() {
             disabled={registrando}
             onClick={() => setAba(id)}
             aria-current={aba === id ? 'page' : undefined}
-            className={`flex-1 rounded-md px-3 py-1.5 text-sm transition ${
+            className={`flex-1 rounded-md px-1 py-1.5 text-sm transition min-[390px]:px-3 ${
               aba === id ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'
             }`}
           >
@@ -2016,7 +2016,6 @@ function TreinoDoDia({
               <ExerciseDemoLink
                 name={ex.name}
                 video={videoOrSearch(ex.video_url, ex.name)}
-                className="mt-1 inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary hover:underline"
               />
 
               {efetiva.skipped ? (

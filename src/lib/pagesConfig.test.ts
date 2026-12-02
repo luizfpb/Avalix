@@ -54,6 +54,14 @@ describe('configuracao do Cloudflare Pages', () => {
     expect(manifest).toMatchObject({ id: '/t', start_url: '/t', scope: '/t' })
   })
 
+  it('permite carregar o player de exercícios na CSP publicada', async () => {
+    const { youtubePlayerLinks } = await import('../features/workout/demo')
+    const player = youtubePlayerLinks('https://youtu.be/EZMYCLKuGow')!
+    const headers = await readFile(new URL('../../public/_headers', import.meta.url), 'utf8')
+    const frames = /\bframe-src ([^;\r\n]+)/.exec(headers)?.[1].split(/\s+/)
+    expect(frames).toEqual(["'self'", new URL(player.embed).origin])
+  })
+
   // O MediaPipe junta tres pecas que precisam da MESMA versao: o JS do npm, o
   // WASM baixado do jsdelivr e o caminho liberado na CSP. Com "^" no
   // package.json um npm update trocava o JS sozinho; com o dominio inteiro na
