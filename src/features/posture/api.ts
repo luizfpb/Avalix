@@ -242,7 +242,7 @@ export async function saveAnnotation(input: {
   rowId: string | null
   shapes: Shape[]
 }): Promise<string> {
-  const payload = { version: 1, shapes: input.shapes } as unknown as Json
+  const payload = { version: 1, shapes: input.shapes } as unknown as NonNullable<Json>
   if (input.rowId) {
     const { error } = await supabase
       .from('posture_annotations')

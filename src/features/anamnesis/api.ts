@@ -31,7 +31,7 @@ export async function createAnamnese(input: CreateAnamneseInput): Promise<Anamne
       subject_id: input.subjectId,
       assessed_at: input.assessedAt,
       spec_version: SPEC_VERSION,
-      payload: input.answers as unknown as Json,
+      payload: input.answers as unknown as NonNullable<Json>,
       liberado: gate.liberado,
       nivel_encaminhamento: gate.nivelEncaminhamento,
       flag_encaminhamento: gate.flagEncaminhamento,
@@ -78,7 +78,7 @@ export async function updateAnamnese(
     .update({
       assessed_at: input.assessedAt,
       spec_version: SPEC_VERSION,
-      payload: input.answers as unknown as Json,
+      payload: input.answers as unknown as NonNullable<Json>,
       liberado: gate.liberado,
       nivel_encaminhamento: gate.nivelEncaminhamento,
       flag_encaminhamento: gate.flagEncaminhamento,
