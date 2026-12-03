@@ -23,9 +23,9 @@ select ok(
   and not app.youtube_url_ok('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x'),
   'o resto é recusado: o frontend normaliza antes de gravar');
 select is(
-  (select count(*)::int from public.exercises where catalog_video_url is not null),
+  (select count(*)::int from public.exercises where catalog_video_url is not null and org_id is not null),
   0,
-  'nenhum exercício existente ganha vídeo com a estrutura');
+  'vídeo de catálogo só existe em linha global (a 0062 preenche o catálogo)');
 
 create function pg_temp.act(p_user uuid, p_aal text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true);

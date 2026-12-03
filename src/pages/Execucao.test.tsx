@@ -70,7 +70,7 @@ vi.mock('../features/workout/hooks', () => ({
     return planoMock()
   },
   useExercises: () => ({
-    data: [exercicio('ex-1', 'Supino reto'), exercicio('ex-2', 'Crucifixo')],
+    data: [{ ...exercicio('ex-1', 'Supino reto'), catalog_video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=12' }, exercicio('ex-2', 'Crucifixo')],
     isPending: false,
     isError: false,
     refetch: vi.fn(),
@@ -194,6 +194,28 @@ describe('prescrição efetiva e proteção durante o envio', () => {
     await screen.findByText('Treino registrado!')
     expect(criarMock.mock.calls[0][0].sets).toHaveLength(1)
     expect(screen.getByLabelText('Carga da série 2 de Supino reto').matches(':disabled')).toBe(false)
+  })
+})
+
+describe('demonstração na execução', () => {
+  it('abre o vídeo curado sobre a sessão e volta com a carga preenchida', () => {
+    abrir()
+    fireEvent.change(screen.getByLabelText('Carga da série 1 de Supino reto'), { target: { value: '40' } })
+    fireEvent.click(screen.getByRole('button', { name: /Ver vídeo de “Supino reto”/ }))
+    const dialogo = within(screen.getByRole('dialog', { name: 'Supino reto' }))
+    const src = new URL(dialogo.getByTitle('Demonstração de Supino reto').getAttribute('src')!)
+    expect(src.origin + src.pathname).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
+    expect(src.searchParams.get('start')).toBe('12')
+    fireEvent.click(dialogo.getByRole('button', { name: 'Voltar ao exercício' }))
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(screen.getByLabelText('Carga da série 1 de Supino reto')).toHaveProperty('value', '40')
+  })
+
+  it('exercício fora do plano sem vídeo escolhido oferece a busca pelo nome', () => {
+    abrir()
+    adicionarCrucifixo()
+    const busca = screen.getByRole('link', { name: /Buscar vídeo no YouTube para “Crucifixo”/ })
+    expect(busca.getAttribute('href')).toContain('youtube.com/results')
   })
 })
 

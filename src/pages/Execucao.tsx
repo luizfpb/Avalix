@@ -42,6 +42,8 @@ import { GroupBlock } from '../features/workout/GroupBlock'
 import { PlanNotes } from '../features/workout/PlanNotes'
 import { SessionFeel } from '../features/workout/SessionFeel'
 import { ExercisePicker } from '../features/workout/ExercisePicker'
+import { ExerciseDemoLink } from '../features/workout/ExerciseDemoLink'
+import { resolveExerciseVideo, videoOrSearch, type ExerciseVideo } from '../features/workout/demo'
 import { linePath } from '../features/reports/charts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -675,6 +677,14 @@ function LogForm({
   // mais recente em qualquer plano, registrada por quem for. O histórico do
   // plano fica de reserva enquanto ela carrega ou se a leitura falhar.
   const lastSetsQuery = useSubjectLastSets(subjectId)
+  // Demonstração na própria execução: o vídeo da organização, o curado do
+  // catálogo ou, sem nenhum dos dois, a busca pelo nome.
+  const videos = useMemo(() => {
+    const m: Record<string, ExerciseVideo> = {}
+    for (const e of exercises) m[e.id] = resolveExerciseVideo(e)
+    return m
+  }, [exercises])
+  const videoFor = (exerciseId: string, nome: string) => videos[exerciseId] ?? videoOrSearch(null, nome)
   const lastByExercise = useMemo(() => {
     if (lastSetsQuery.data) {
       return new Map<string, LastLoad>(lastSetsQuery.data.map((s) => [s.exercise_id, lastLoadFromServer(s)]))
@@ -1415,6 +1425,7 @@ function LogForm({
           <p className="mt-1 text-xs text-muted-foreground">Nesta semana, não executar. Registre séries somente se o exercício foi realizado.</p>
         ) : null}
         {effective.notes ? <p className="mt-1 text-xs text-muted-foreground">{effective.notes}</p> : null}
+        <ExerciseDemoLink name={nome} video={videoFor(ex.exercise_id, nome)} />
         {/* Sem arredondar a sugestão para a grade de 2,5 kg: o motor já escolhe
             o incremento pela faixa de carga (halter leve vai de 1 em 1 kg). */}
         {effective.skipped ? null : (
@@ -1453,6 +1464,7 @@ function LogForm({
         </span>
       </span>,
       <>
+        <ExerciseDemoLink name={nome} video={videoFor(extra.exerciseId, nome)} />
         <LastLoadLine last={last} suggest={false} className="mt-1 text-xs text-primary" />
         <SetGrid
           name={nome}
