@@ -90,6 +90,7 @@ import {
   type LogRow,
   type SessionTally,
 } from '../features/workout/logRows'
+import { Ruler } from '../components/Ruler'
 import { SetRowFields } from '../features/workout/SetRowFields'
 import { RestTimerBar, type RestTimer } from '../features/workout/RestTimerBar'
 import { SessionEditForm, type SessionEditValues } from '../features/workout/SessionEditForm'
@@ -111,6 +112,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { controlClass } from '@/lib/ui'
 import { useClock } from '../lib/useClock'
 import { reportHandledError, setErrlogLink } from '../lib/errlog'
+import { ListSkeleton } from '@/components/Skeleton'
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -645,7 +647,7 @@ export default function TreinoAluno() {
   if (carregando || !scope) {
     return (
       <Shell>
-        <p className="text-sm text-muted-foreground">Carregando seu treino...</p>
+        <ListSkeleton label="Carregando seu treino" rows={2} />
       </Shell>
     )
   }
@@ -1954,11 +1956,12 @@ function TreinoDoDia({
       {progresso.total > 0 ? (
         <div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs font-medium">
-              {progresso.done} de {progresso.total} séries feitas
+            <span className="text-sm">
+              <span className="num text-2xl font-semibold">{progresso.done}</span>
+              <span className="text-muted-foreground"> de {progresso.total} séries feitas</span>
             </span>
             {progresso.done > 0 ? (
-              <span className="text-xs text-muted-foreground">
+              <span className="num text-base font-medium text-muted-foreground">
                 {Math.round((progresso.done / progresso.total) * 100)}%
               </span>
             ) : (
@@ -1967,12 +1970,7 @@ function TreinoDoDia({
               </span>
             )}
           </div>
-          <div className="mt-1 h-2 rounded bg-muted">
-            <div
-              className="h-2 rounded bg-success transition-all"
-              style={{ width: `${Math.round((progresso.done / progresso.total) * 100)}%` }}
-            />
-          </div>
+          <Ruler className="mt-2" value={progresso.done} total={progresso.total} label="Séries feitas no treino de hoje" />
         </div>
       ) : null}
 
@@ -2453,7 +2451,7 @@ function Historico({
     }
   }
 
-  if (carregando) return <p className="text-sm text-muted-foreground">Carregando...</p>
+  if (carregando) return <ListSkeleton label="Carregando o histórico" avatar={false} />
 
   if (!sessoes || sessoes.length === 0) {
     return (

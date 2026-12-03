@@ -82,6 +82,8 @@ import { RestTimerBar } from '../features/workout/RestTimerBar'
 import { SessionEditForm, type EditableSessionSet, type SessionEditValues } from '../features/workout/SessionEditForm'
 import type { WorkoutLogRow } from '../features/workout/api'
 import { ReadOnlyNotice } from '../components/ReadOnlyGate'
+import { Ruler } from '../components/Ruler'
+import { ListSkeleton, PageSkeleton } from '@/components/Skeleton'
 
 function dateIso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -120,7 +122,7 @@ export default function Execucao() {
     return m
   }, [exercisesQuery.data])
 
-  if (planQuery.isPending) return <p className="text-sm text-muted-foreground">Carregando...</p>
+  if (planQuery.isPending) return <PageSkeleton label="Carregando" />
   const detail = planQuery.data
   if (planQuery.isError || !detail?.plan) {
     return (
@@ -216,7 +218,7 @@ export default function Execucao() {
   }
 
   if (exercisesQuery.isPending) {
-    return <p role="status" className="text-sm text-muted-foreground">Carregando execução...</p>
+    return <PageSkeleton label="Carregando execução" />
   }
 
   const historyDegraded = logsQuery.isError || historyQuery.isError
@@ -249,9 +251,7 @@ export default function Execucao() {
               }}
             />
           ) : historyLoading ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Carregando adesão e histórico...
-            </p>
+            <ListSkeleton label="Carregando adesão e histórico" rows={2} />
           ) : (
             <Card>
               <CardHeader>
@@ -259,22 +259,20 @@ export default function Execucao() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-semibold">
+                  <span className="num text-4xl font-semibold">
                     {plannedToDate != null ? doneToDate : completos.length}
-                    <span className="text-base font-normal text-muted-foreground">
+                    <span className="font-sans text-base font-normal text-muted-foreground [font-stretch:100%]">
                       {plannedToDate != null
                         ? ` de ${planned} ${planned === 1 ? 'sessão' : 'sessões'}`
                         : ` ${completos.length === 1 ? 'sessão registrada' : 'sessões registradas'}`}
                     </span>
                   </span>
                   {plannedToDate != null ? (
-                    <span className="text-sm text-muted-foreground">{Math.round(pct * 100)}%</span>
+                    <span className="num text-lg font-medium text-muted-foreground">{Math.round(pct * 100)}%</span>
                   ) : null}
                 </div>
                 {plannedToDate != null ? (
-                  <div className="h-2 rounded bg-muted">
-                    <div className="h-2 rounded bg-primary-solid" style={{ width: `${(pct * 100).toFixed(0)}%` }} />
-                  </div>
+                  <Ruler value={doneToDate} total={planned} label="Sessões feitas do que estava previsto até aqui" />
                 ) : null}
                 <p className="text-xs text-muted-foreground">{adherenceCaption}</p>
                 {weekSuggestion ? (
@@ -321,9 +319,12 @@ export default function Execucao() {
                 Não foi possível carregar as sessões já registradas.
               </p>
             ) : logsQuery.isPending ? (
-              <p role="status" className="text-sm text-muted-foreground">Carregando sessões...</p>
+              <ListSkeleton label="Carregando sessões" rows={2} />
             ) : logs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma sessão registrada ainda.</p>
+              <p className="text-sm text-muted-foreground">
+                Nenhuma sessão registrada ainda. As que o aluno salvar pelo link do treino aparecem
+                aqui sozinhas.
+              </p>
             ) : (
               <ul className="divide-y rounded-md border bg-card">
                 {logs.map((log) => (

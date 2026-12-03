@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { PageTrail } from '../components/PageTrail'
 import { useSubjectTrail } from '../lib/subjectTrail'
-import { Bookmark, Pencil, Trash2, Copy, Share2, ClipboardList } from 'lucide-react'
+import { Bookmark, Pencil, Trash2, Copy, Share2, ClipboardList, ChevronDown, FileDown } from 'lucide-react'
 import { useOrganization } from '../features/organization/context'
 import { useAuth } from '../features/auth/context'
 import { useSubject, useSubjects } from '../features/subjects/hooks'
@@ -55,6 +55,7 @@ import { QueryError } from '../components/QueryError'
 import { RecordMismatch } from '../components/RecordMismatch'
 import { additionalPrimaryMuscles } from '../features/workout/exerciseMuscles'
 import { subjectTermLabels } from '../lib/subjectTerm'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string | null): string | null {
   if (!iso) return null
@@ -109,6 +110,7 @@ export default function TreinoDetalhe() {
   const [templateSaved, setTemplateSaved] = useState(false)
   const createTemplateMut = useCreateWorkoutTemplate(organization?.id)
   const [showShare, setShowShare] = useState(false)
+  const [showMore, setShowMore] = useState(false)
   const [copied, setCopied] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -151,7 +153,7 @@ export default function TreinoDetalhe() {
     assessmentsQ.isPending ||
     sessionsQ.isPending
   ) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (
     query.isError ||
@@ -416,46 +418,64 @@ export default function TreinoDetalhe() {
             ) : null}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild size="sm">
-            <Link to={`/avaliados/${id}/treinos/${plan.id}/execucao`}>
-              <ClipboardList /> Execução
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={`/avaliados/${id}/treinos/${plan.id}/editar`}>
-              <Pencil /> Editar
-            </Link>
-          </Button>
-          <Button variant="outline" size="sm" onClick={handlePdf} disabled={pdfBusy}>
-            {pdfBusy ? 'Gerando...' : 'Baixar PDF'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowDup((s) => !s)}>
-            <Copy /> Duplicar
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setTemplateName(plan.name)
-              setTemplateSaved(false)
-              setShowSaveTemplate((s) => !s)
-            }}
-          >
-            <Bookmark /> Salvar como modelo
-          </Button>
-          <Button variant="outline" size="sm" aria-expanded={showShare} onClick={() => setShowShare((s) => !s)}>
-            <Share2 /> Compartilhar
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-destructive"
-            onClick={() => setConfirmDelete(true)}
-            disabled={deleteMut.isPending}
-          >
-            <Trash2 /> {deleteMut.isPending ? 'Excluindo...' : 'Excluir'}
-          </Button>
+        {/* Quatro ações do dia a dia à vista; as de manutenção (duplicar,
+            virar modelo, excluir) ficam atrás de "Mais". Sete botões iguais
+            lado a lado não diziam qual era o caminho comum. */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="sm">
+              <Link to={`/avaliados/${id}/treinos/${plan.id}/execucao`}>
+                <ClipboardList /> Execução
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/avaliados/${id}/treinos/${plan.id}/editar`}>
+                <Pencil /> Editar
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" aria-expanded={showShare} onClick={() => setShowShare((s) => !s)}>
+              <Share2 /> Compartilhar
+            </Button>
+            <Button variant="outline" size="sm" onClick={handlePdf} disabled={pdfBusy}>
+              <FileDown /> {pdfBusy ? 'Gerando...' : 'Baixar PDF'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={showMore}
+              aria-controls="treino-mais-acoes"
+              onClick={() => setShowMore((v) => !v)}
+            >
+              Mais <ChevronDown className={`transition-transform ${showMore ? 'rotate-180' : ''}`} />
+            </Button>
+          </div>
+          {showMore ? (
+            <div id="treino-mais-acoes" className="flex flex-wrap items-center gap-1 border-t pt-2">
+              <Button variant="ghost" size="sm" onClick={() => setShowDup((s) => !s)}>
+                <Copy /> Duplicar
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setTemplateName(plan.name)
+                  setTemplateSaved(false)
+                  setShowSaveTemplate((s) => !s)
+                }}
+              >
+                <Bookmark /> Salvar como modelo
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={() => setConfirmDelete(true)}
+                disabled={deleteMut.isPending}
+              >
+                <Trash2 /> {deleteMut.isPending ? 'Excluindo...' : 'Excluir'}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -798,7 +818,7 @@ function DuplicatePanel({
   )
 
   if (subjectsQ.isPending || exercisesQ.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando opções de duplicação...</p>
+    return <PageSkeleton label="Carregando opções de duplicação" />
   }
   if (subjectsQ.isError || exercisesQ.isError) {
     return (

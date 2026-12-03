@@ -61,6 +61,7 @@ import { Badge } from '@/components/ui/badge'
 import { controlClass } from '@/lib/ui'
 import { normalizeDbError } from '../lib/errors'
 import { QueryError } from '../components/QueryError'
+import { ListSkeleton, PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -113,7 +114,7 @@ function AvaliadoDetalheContent() {
   const [exportError, setExportError] = useState<string | null>(null)
 
   if (subjectQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (subjectQuery.isError || !subjectQuery.data) {
     return (
@@ -205,57 +206,78 @@ function AvaliadoDetalheContent() {
         ) : null}
       </div>
 
-      {/* Duas colunas no computador. Cada coluna é uma pilha na ordem do
-          celular (a da esquerda vem antes), então nada muda de lugar lá. */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start xl:gap-8">
-        <div className="min-w-0 space-y-6 lg:space-y-8">
-          <BodySnapshot subjectId={s.id} />
-
-          <section className="space-y-3">
-            <h2 className="text-base font-semibold">Dados</h2>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-2 lg:p-5">
-              <Info label="Idade" value={age !== null ? `${age} anos` : null} />
-              <Info label="Sexo" value={s.sex === 'F' ? 'Feminino' : 'Masculino'} />
-              <Info label="Nascimento" value={formatDate(s.birth_date)} />
-              <Info label="Altura" value={s.height_cm != null ? `${s.height_cm} cm` : null} />
-              <Info label="Telefone" value={formatPhone(s.phone)} />
-              <Info label="E-mail" value={s.email} />
-              {s.guardian_name ? (
-                <Info
-                  label="Responsável"
-                  value={`${s.guardian_name}${
-                    s.guardian_relationship ? ` (${s.guardian_relationship})` : ''
-                  }`}
-                />
-              ) : null}
-              {s.notes ? (
-                <div className="sm:col-span-2">
-                  <Info label="Observações" value={s.notes} />
+      {/* Duas colunas no computador: cadastro à esquerda, acompanhamento à
+          direita. No celular é uma coluna só, e a ordem muda para o que se
+          abre a ficha para fazer (treino, avaliações) vir antes do cadastro.
+          As colunas viram "contents" no celular para cada bloco poder ter a
+          sua posição; o bloco vazio some (empty:hidden) para não somar folga. */}
+      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start xl:gap-8">
+        <div className="contents xl:block xl:min-w-0 xl:space-y-8">
+          <div className="hidden lg:not-empty:block">
+            <BodySnapshot subjectId={s.id} />
+          </div>
+          <div className="order-6 empty:hidden xl:order-none">
+            {/* Sem caixa e sem repetir a idade, que já está no cabeçalho. Sexo e
+                altura também estão lá, mas só a partir do computador. */}
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold">Dados</h2>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-3 text-sm">
+                <div className="lg:hidden">
+                  <Info label="Sexo" value={s.sex === 'F' ? 'Feminino' : 'Masculino'} />
                 </div>
-              ) : null}
-            </div>
-          </section>
-
-          <ConsentSection
-            subjectId={s.id}
-            orgId={organization?.id ?? ''}
-            controllerName={organization?.name ?? null}
-            requiresGuardian={age !== null && age < 18}
-          />
-
-          <AnamneseSection subjectId={s.id} />
+                <div className="lg:hidden">
+                  <Info label="Altura" value={s.height_cm != null ? `${s.height_cm} cm` : null} />
+                </div>
+                <Info label="Nascimento" value={formatDate(s.birth_date)} />
+                <Info label="Telefone" value={formatPhone(s.phone)} />
+                <div className="col-span-2">
+                  <Info label="E-mail" value={s.email} />
+                </div>
+                {s.guardian_name ? (
+                  <Info
+                    label="Responsável"
+                    value={`${s.guardian_name}${
+                      s.guardian_relationship ? ` (${s.guardian_relationship})` : ''
+                    }`}
+                  />
+                ) : null}
+                {s.notes ? (
+                  <div className="col-span-2">
+                    <Info label="Observações" value={s.notes} />
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          </div>
+          <div className="order-7 empty:hidden xl:order-none">
+            <ConsentSection
+              subjectId={s.id}
+              orgId={organization?.id ?? ''}
+              controllerName={organization?.name ?? null}
+              requiresGuardian={age !== null && age < 18}
+            />
+          </div>
+          <div className="order-3 empty:hidden xl:order-none">
+            <AnamneseSection subjectId={s.id} />
+          </div>
         </div>
 
-        <div className="min-w-0 space-y-6 lg:space-y-8">
-          <AssessmentsSection subjectId={s.id} />
-
-          <FitnessSection subjectId={s.id} />
-
-          <BriefingSection subject={s} />
-
-          <WorkoutSection subjectId={s.id} subjectName={s.full_name} orgName={organization?.name ?? ''} />
-
-          <PosturalSection subjectId={s.id} />
+        <div className="contents xl:block xl:min-w-0 xl:space-y-8">
+          <div className="order-1 empty:hidden xl:order-none">
+            <WorkoutSection subjectId={s.id} subjectName={s.full_name} orgName={organization?.name ?? ''} />
+          </div>
+          <div className="order-2 empty:hidden xl:order-none">
+            <AssessmentsSection subjectId={s.id} />
+          </div>
+          <div className="order-4 empty:hidden xl:order-none">
+            <FitnessSection subjectId={s.id} />
+          </div>
+          <div className="order-5 empty:hidden xl:order-none">
+            <PosturalSection subjectId={s.id} />
+          </div>
+          <div className="order-8 empty:hidden xl:order-none">
+            <BriefingSection subject={s} />
+          </div>
         </div>
       </div>
     </div>
@@ -285,14 +307,14 @@ function BodySnapshot({ subjectId }: { subjectId: string }) {
   const delta = series.length > 1 ? fat - first.results.bodyFatPct : null
 
   return (
-    <section aria-labelledby="resumo-fisico" className="hidden rounded-lg border bg-card p-5 lg:block">
+    <section aria-labelledby="resumo-fisico" className="rounded-lg border bg-card p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="resumo-fisico" className="text-base font-semibold">Composição atual</h2>
-        <span className="text-sm text-muted-foreground tabular-nums">{formatDate(last.date)}</span>
+        <span className="num text-sm text-muted-foreground">{formatDate(last.date)}</span>
       </div>
       <div className="mt-4 flex items-end justify-between gap-4">
         <div>
-          <p className="text-5xl leading-none font-semibold tracking-tight tabular-nums">
+          <p className="num text-6xl leading-none font-semibold">
             {decimal(fat)}
             <span className="ml-0.5 text-2xl font-medium text-muted-foreground">%</span>
           </p>
@@ -316,7 +338,7 @@ function BodySnapshot({ subjectId }: { subjectId: string }) {
         ].map(([label, value], i) => (
           <div key={label} className={i === 0 ? 'pr-3' : 'px-3'}>
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums">
+            <dd className="num mt-1 text-xl font-semibold">
               {decimal(value as number)}
               <span className="ml-0.5 text-sm font-normal text-muted-foreground">kg</span>
             </dd>
@@ -389,8 +411,7 @@ function BriefingSection({ subject }: { subject: SubjectRow }) {
       <div>
         <h2 className="text-base font-semibold">Briefing para IA</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Anamnese, avaliações e testes físicos num prompt só, para pedir a leitura cruzada antes
-          de prescrever.
+          Anamnese, avaliações e testes num texto só, para uma segunda leitura antes de prescrever.
         </p>
       </div>
       <div>
@@ -499,7 +520,7 @@ function WorkoutSection({
         </Button>
       </div>
       {plansQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <ListSkeleton label="Carregando" rows={2} />
       ) : plans.length > 0 ? (
         <ul className="divide-y rounded-md border bg-card">
           {plans.map((p) => (
@@ -542,7 +563,7 @@ function WorkoutSection({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Nenhum plano de treino ainda.</p>
+        <p className="text-sm text-muted-foreground">Nenhum plano de treino ainda. Monte do zero ou a partir de um modelo salvo; depois é só mandar o link do treino.</p>
       )}
 
       <WorkoutLinkCard subjectId={subjectId} subjectName={subjectName} orgName={orgName} />
@@ -579,7 +600,7 @@ function FitnessSection({ subjectId }: { subjectId: string }) {
         )}
       </div>
       {testsQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <ListSkeleton label="Carregando" rows={2} />
       ) : testsQuery.data && testsQuery.data.length > 0 ? (
         <ul className="divide-y rounded-md border bg-card">
           {testsQuery.data.map((t) => (
@@ -639,7 +660,7 @@ function PosturalSection({ subjectId }: { subjectId: string }) {
         )}
       </div>
       {sessionsQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <ListSkeleton label="Carregando" rows={2} />
       ) : sessionsQuery.data && sessionsQuery.data.length > 0 ? (
         <ul className="divide-y rounded-md border bg-card">
           {sessionsQuery.data.map((sess) => (
@@ -655,7 +676,7 @@ function PosturalSection({ subjectId }: { subjectId: string }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Nenhuma sessão postural ainda.</p>
+        <p className="text-sm text-muted-foreground">Nenhuma sessão postural ainda. Cada sessão guarda as fotos de frente, costas e perfil, para comparar com a próxima.</p>
       )}
     </section>
   )
@@ -818,7 +839,7 @@ function AnamneseSection({ subjectId }: { subjectId: string }) {
       ) : null}
 
       {anamnesesQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <ListSkeleton label="Carregando" rows={2} />
       ) : items.length > 0 ? (
         <ul className="divide-y rounded-md border bg-card">
           {items.map((an) => {
@@ -846,7 +867,7 @@ function AnamneseSection({ subjectId }: { subjectId: string }) {
           })}
         </ul>
       ) : intakes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhuma anamnese ainda.</p>
+        <p className="text-sm text-muted-foreground">Nenhuma anamnese ainda. Envie o link para a resposta vir pelo celular, ou preencha aqui durante o atendimento.</p>
       ) : null}
     </section>
   )
@@ -899,7 +920,7 @@ function AssessmentsSection({ subjectId }: { subjectId: string }) {
         )}
       </div>
       {assessmentsQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <ListSkeleton label="Carregando" rows={2} />
       ) : assessments.length > 0 ? (
         <>
           <div className="flex gap-2">
@@ -948,7 +969,7 @@ function AssessmentsSection({ subjectId }: { subjectId: string }) {
           </div>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda.</p>
+        <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda. A primeira vira a linha de base de composição corporal e medidas.</p>
       )}
     </section>
   )
@@ -981,7 +1002,7 @@ function ConsentSection({
     return (
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Consentimento</h2>
-        <p className="text-sm text-muted-foreground">Carregando consentimento...</p>
+        <ListSkeleton label="Carregando consentimento" rows={2} />
       </section>
     )
   }
@@ -1002,26 +1023,27 @@ function ConsentSection({
   if (active) {
     return (
       <section className="space-y-3">
+        {/* Vigente é o estado normal: cabe numa linha. A caixa grande fica
+            para quando falta consentimento e há algo a fazer. */}
         <h2 className="flex items-center gap-2 text-base font-semibold">
           Consentimento <Badge variant="success">Vigente</Badge>
         </h2>
-        <div className="space-y-3 rounded-lg border bg-card p-4 text-sm">
-          <p>A coleta de dados está liberada.</p>
+        <div className="space-y-2 border-t pt-3 text-sm">
           <p className="text-muted-foreground">
-            Aceito por {active.signer_name} (
+            A coleta de dados está liberada. Aceito por {active.signer_name} (
             {active.signer_kind === 'responsavel' ? 'responsável legal' : 'titular'}) em{' '}
-            {formatDateTime(active.granted_at)}, versão {active.consent_version} do termo.
+            <span className="tabular-nums">{formatDateTime(active.granted_at)}</span>, versão{' '}
+            {active.consent_version} do termo.
           </p>
           {revokeError ? <p role="alert" className="text-destructive">{normalizeDbError(revokeError)}</p> : null}
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-destructive hover:text-destructive"
+          <button
+            type="button"
+            className="rounded-sm text-sm text-destructive underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-50"
             disabled={revoke.isPending}
             onClick={() => setConfirmRevoke(true)}
           >
             {revoke.isPending ? 'Revogando...' : 'Revogar consentimento'}
-          </Button>
+          </button>
         </div>
         <ConfirmDialog
           open={confirmRevoke}

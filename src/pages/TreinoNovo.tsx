@@ -89,6 +89,7 @@ import { controlClass } from '@/lib/ui'
 import { normalizeDbError } from '../lib/errors'
 import { QueryError } from '../components/QueryError'
 import { RecordMismatch } from '../components/RecordMismatch'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function newKey(): string {
   const c = globalThis.crypto as Crypto | undefined
@@ -132,7 +133,7 @@ export default function TreinoNovo() {
     exercisesQuery.isPending ||
     (isEdit && planQuery.isPending)
   ) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (subjectQuery.isError || !subjectQuery.data) {
     return (
@@ -289,7 +290,7 @@ function Builder({
   )
 
   if (anamneseQ.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando dados de segurança...</p>
+    return <PageSkeleton label="Carregando dados de segurança" />
   }
   if (anamneseQ.isError) {
     return (

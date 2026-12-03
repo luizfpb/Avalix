@@ -12,6 +12,7 @@ type Props = Omit<ComponentProps<typeof Input>, 'type' | 'inputMode' | 'value' |
 // navegador, e o Safari do iPhone mudou isso entre versões: em algumas a
 // vírgula some e "12,5" vira "125", em outras o campo fica vazio. Aqui o texto
 // é do app: o teclado continua numérico e a vírgula vira ponto ao digitar.
+// Na tela o separador volta a ser a vírgula (o valor guardado segue com ponto).
 export function DecimalInput({ value, onValueChange, ...props }: Props) {
   return (
     <Input
@@ -19,7 +20,7 @@ export function DecimalInput({ value, onValueChange, ...props }: Props) {
       type="text"
       inputMode="decimal"
       autoComplete="off"
-      value={value}
+      value={value.replace('.', ',')}
       onChange={(event) => onValueChange(normalizeDecimalInput(event.target.value))}
     />
   )

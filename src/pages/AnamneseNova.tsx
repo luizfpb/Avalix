@@ -24,6 +24,7 @@ import { useBaseVersion } from '../lib/baseVersion'
 import { useUnsavedChanges } from '../lib/unsavedChanges'
 import { UnsavedBadge, UnsavedChangesPrompt } from '../components/UnsavedChanges'
 import { VersionConflictBanner } from '../components/VersionConflict'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function todayLocal(): string {
   const d = new Date()
@@ -38,7 +39,7 @@ export default function AnamneseNova() {
   const anamneseQuery = useAnamnese(anamneseId)
 
   if (subjectQuery.isPending || consentQuery.isPending || (isEdit && anamneseQuery.isPending)) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (subjectQuery.isError || !subjectQuery.data) {
     return (

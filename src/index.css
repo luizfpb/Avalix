@@ -1,23 +1,28 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Inter: fonte única do app (textos, títulos e números). A marca AVALIX é
-   desenho em SVG e não depende dela; os PDFs seguem em Manrope (pdfFonts.ts). */
+/* Archivo: uma família só, e a LARGURA faz a hierarquia. Texto corrido na
+   largura normal; títulos um pouco condensados; números (carga, %, reps,
+   medidas) condensados e tabulares, como leitura de instrumento (utilitário
+   num). Trocou a Inter em 03/12/2026: era a fonte de qualquer app de kit
+   pronto. A marca AVALIX é desenho em SVG; os PDFs seguem em Manrope. */
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Archivo Variable";
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url("@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  font-stretch: 62% 125%;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2") format("woff2-variations");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Archivo Variable";
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+  font-stretch: 62% 125%;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
@@ -53,6 +58,17 @@
   --ring: #71717a;
   --success: #287a63;
   --warning: #885019;
+  /* moldura do app (barra lateral e topo): a berinjela da marca deixa de
+     ser só o logo e vira o lugar onde o app mora */
+  --chrome: #2a0e52;
+  --chrome-foreground: #f3eefb;
+  --chrome-muted: #bcaad8;
+  --chrome-hover: rgb(255 255 255 / 0.07);
+  --chrome-active: rgb(255 255 255 / 0.13);
+  --chrome-border: rgb(255 255 255 / 0.09);
+  /* régua: o que já foi feito (séries, sessões, semanas) */
+  --mark: #ad567b;
+  --mark-track: #cfc5cc;
   /* campo da marca (mesmo nos dois modos) */
   --brand: #2a0e52;
   --brand-foreground: #ece3fa;
@@ -89,6 +105,14 @@
   --ring: #a1a1aa;
   --success: #6fc3a6;
   --warning: #e0ad69;
+  --chrome: #1b0a35;
+  --chrome-foreground: #efe9f8;
+  --chrome-muted: #a796c4;
+  --chrome-hover: rgb(255 255 255 / 0.06);
+  --chrome-active: rgb(255 255 255 / 0.11);
+  --chrome-border: rgb(255 255 255 / 0.07);
+  --mark: #d486a7;
+  --mark-track: #48424f;
   --brand: #2a0e52;
   --brand-foreground: #ece3fa;
   --brand-magenta: #d486a7;
@@ -126,6 +150,15 @@
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-chrome-muted: var(--chrome-muted);
+  --color-chrome-hover: var(--chrome-hover);
+  --color-chrome-active: var(--chrome-active);
+  --color-chrome-border: var(--chrome-border);
+  --color-mark: var(--mark);
+  --color-mark-track: var(--mark-track);
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-magenta: var(--brand-magenta);
@@ -157,12 +190,26 @@
   body {
     @apply bg-background text-foreground antialiased;
     min-width: 320px;
-    font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
   }
+  /* Títulos levemente condensados: mais peso no mesmo espaço. */
   h1,
   h2,
-  h3 {
-    letter-spacing: -0.011em;
+  h3,
+  [data-slot="card-title"] {
+    font-stretch: 88%;
+    letter-spacing: -0.012em;
+  }
+  h1 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  /* Campo numérico não dança quando o valor muda. */
+  input,
+  output,
+  time,
+  td {
+    font-variant-numeric: tabular-nums;
   }
   button,
   a,
@@ -198,4 +245,11 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Número de instrumento: carga, percentual, repetições, medidas. */
+@utility num {
+  font-stretch: 76%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }

@@ -55,6 +55,7 @@ import {
 
 import { controlClass } from '@/lib/ui'
 import { normalizeDbError } from '../lib/errors'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function todayLocal(): string {
   const d = new Date()
@@ -83,7 +84,7 @@ export default function AvaliacaoNova() {
   const assessmentQuery = useAssessment(assessmentId)
 
   if (subjectQuery.isPending || consentQuery.isPending || (isEdit && assessmentQuery.isPending)) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (subjectQuery.isError || !subjectQuery.data) {
     return (

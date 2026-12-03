@@ -30,6 +30,7 @@ import { normalizeDbError } from '../lib/errors'
 import { QueryError } from '../components/QueryError'
 import { useBaseVersion } from '../lib/baseVersion'
 import { VersionConflictBanner } from '../components/VersionConflict'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function Field({
   id,
@@ -128,7 +129,7 @@ function SubjectEditor({ id }: { id: string | undefined }) {
   }
 
   if (isEdit && subjectQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
 
   if (isEdit && !subjectQuery.data) {

@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 
 import { controlClass } from '@/lib/ui'
 import { normalizeDbError } from '../lib/errors'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function todayLocal(): string {
   const d = new Date()
@@ -35,7 +36,7 @@ export default function PosturaSessaoNova() {
   const [error, setError] = useState<string | null>(null)
 
   if (subjectQuery.isPending || consentQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (!consentQuery.data) {
     return (

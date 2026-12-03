@@ -32,6 +32,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { QueryError } from '../components/QueryError'
 import { RecordMismatch } from '../components/RecordMismatch'
 import { ReadOnlyNotice } from '../components/ReadOnlyGate'
+import { ListSkeleton, PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -138,7 +139,7 @@ export default function PosturaSessaoDetalhe() {
     photosQuery.isPending ||
     (photos.length > 0 && (thumbUrlsQuery.isPending || annotatedQuery.isPending))
   ) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (sessionQuery.isError || !sessionQuery.data) {
     return (
@@ -260,7 +261,7 @@ export default function PosturaSessaoDetalhe() {
       {uploadError ? <p role="alert" className="text-sm text-destructive">{uploadError}</p> : null}
 
       {photosQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando fotos...</p>
+        <ListSkeleton label="Carregando fotos" rows={2} />
       ) : photos.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((photo) => (

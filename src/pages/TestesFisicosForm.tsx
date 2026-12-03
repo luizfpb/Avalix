@@ -26,6 +26,7 @@ import type { FitnessTestRow } from '../features/fitness/api'
 import { buildMeasures, emptyFields, fieldsFromMeasures, type FitnessFields } from '../features/fitness/form'
 import { parseMeasures, TEST_LABELS, type FitnessTestKey } from '../features/fitness/measures'
 import { computeFitness, formatResultValue } from '../features/fitness/engine'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function todayLocal(): string {
   const d = new Date()
@@ -46,7 +47,7 @@ export default function TestesFisicosForm() {
     (editing && testQuery.isPending) ||
     (!editing && assessmentsQuery.isPending)
   ) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (subjectQuery.isError || consentQuery.isError || (editing && testQuery.isError) || !subjectQuery.data) {
     return (

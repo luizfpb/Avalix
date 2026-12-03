@@ -22,7 +22,7 @@ vi.mock('../features/appointments/hooks', () => ({
 }))
 vi.mock('../features/anamnesis/intakeHooks', () => ({ usePendingIntakes: () => query([]) }))
 vi.mock('../features/assessment/hooks', () => ({ useLastAssessmentBySubject: () => query({ s1: '2026-09-01' }) }))
-vi.mock('../features/workout/hooks', () => ({ useOrgActivePlans: () => query([]), useOrgWorkoutLogSummary: () => query({}) }))
+vi.mock('../features/workout/hooks', () => ({ useOrgActivePlans: () => query([]), useOrgWorkoutLogSummary: () => query({}), useOrgRecentLogs: () => query([]) }))
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 8, 8, 10, 0))

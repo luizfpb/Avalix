@@ -13,6 +13,7 @@ import { CopyPromptButton } from '../features/prompts/CopyPromptButton'
 import { buildAnamnesePrompt } from '../features/prompts'
 import { logExport } from '../features/reports/audit'
 import { Button } from '@/components/ui/button'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -32,7 +33,7 @@ export default function AnamneseDetalhe() {
   const subjectQuery = useSubject(id)
   const { organization } = useOrganization()
 
-  if (query.isPending || subjectQuery.isPending) return <p className="text-sm text-muted-foreground">Carregando...</p>
+  if (query.isPending || subjectQuery.isPending) return <PageSkeleton label="Carregando" />
   if (query.isError || !query.data || subjectQuery.isError || !subjectQuery.data || query.data.subject_id !== subjectQuery.data.id) {
     return (
       <div className="space-y-3">

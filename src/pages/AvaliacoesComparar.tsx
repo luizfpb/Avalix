@@ -11,6 +11,7 @@ import { protocolLabel } from '../features/assessment/protocols/registry'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { controlClass } from '@/lib/ui'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -52,7 +53,7 @@ export default function AvaliacoesComparar() {
   )
 
   if (subjectQuery.isPending || assessmentsQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (assessments.length < 2) {
     return (
@@ -143,7 +144,7 @@ function ComparisonBody({ fromId, toId }: { fromId: string; toId: string }) {
   const toQuery = useAssessment(toId)
 
   if (fromQuery.isPending || toQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando comparação...</p>
+    return <PageSkeleton label="Carregando comparação" />
   }
   const from = fromQuery.data ? toPoint(fromQuery.data) : null
   const to = toQuery.data ? toPoint(toQuery.data) : null

@@ -601,7 +601,8 @@ describe('TreinoAluno', () => {
     await abrir()
     const carga = await campoCarga()
     fireEvent.change(carga, { target: { value: '12,5' } })
-    expect((carga as HTMLInputElement).value).toBe('12.5')
+    // na tela fica a vírgula; o valor enviado leva a casa decimal (abaixo)
+    expect((carga as HTMLInputElement).value).toBe('12,5')
     fireEvent.change(screen.getByLabelText(/Repetições da série 1 de Supino reto/), { target: { value: '10' } })
     fireEvent.change(screen.getByLabelText(/RIR da série 1 de Supino reto/), { target: { value: '1,5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Concluir treino' }))
@@ -1721,12 +1722,13 @@ describe('TreinoAluno — execução da sessão', () => {
   it('marcar a série feita alimenta o progresso da sessão', async () => {
     await abrir()
     await campoCarga()
-    expect(screen.getByText('0 de 3 séries feitas')).toBeTruthy()
+    const regua = () => screen.getByRole('progressbar', { name: 'Séries feitas no treino de hoje' })
+    expect(regua().getAttribute('aria-valuetext')).toBe('0 de 3')
     fireEvent.click(screen.getByRole('button', { name: 'Série 1 de Supino reto feita' }))
-    expect(screen.getByText('1 de 3 séries feitas')).toBeTruthy()
+    expect(regua().getAttribute('aria-valuetext')).toBe('1 de 3')
     // e desmarcar volta atrás
     fireEvent.click(screen.getByRole('button', { name: 'Série 1 de Supino reto feita' }))
-    expect(screen.getByText('0 de 3 séries feitas')).toBeTruthy()
+    expect(regua().getAttribute('aria-valuetext')).toBe('0 de 3')
   })
 
   it('conclui com um resumo do que foi feito', async () => {

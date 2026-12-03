@@ -10,6 +10,7 @@ import {
   Cell,
   BarChart,
   Bar,
+  LabelList,
   LineChart,
   Line,
   XAxis,
@@ -42,6 +43,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button'
 import { QueryError } from '../components/QueryError'
 import { subjectTermLabels } from '../lib/subjectTerm'
+import { PageSkeleton } from '@/components/Skeleton'
 
 const LEAN = 'var(--color-chart-1)'
 const FAT = 'var(--color-chart-2)'
@@ -153,7 +155,7 @@ export default function Evolucao() {
   }
 
   if (subjectQuery.isPending || assessmentsQuery.isPending || circsQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
 
   if (subjectQuery.isError || assessmentsQuery.isError || circsQuery.isError || !subjectQuery.data) {
@@ -501,7 +503,7 @@ function CircumferencesCharts({
     }))
     .sort((a, b) => b.value - a.value)
   const { siteSeries } = timeline
-  if (loading) return <p className="text-sm text-muted-foreground">Carregando circunferências...</p>
+  if (loading) return <PageSkeleton label="Carregando circunferências" />
   if (rows.length === 0) {
     return (
       <Card>
@@ -524,13 +526,25 @@ function CircumferencesCharts({
           <CardDescription>Última avaliação</CardDescription>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={Math.max(160, current.length * 26)}>
-            <BarChart data={current} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
+          {/* 36 px por barra e interval={0}: com 26 px os nomes em duas linhas
+              ("Coxa medial (D)") encavalavam e o Recharts escondia um sim, um
+              não; três das sete barras ficavam sem nome. A medida vai na
+              ponta da barra, que é onde o olho procura. */}
+          <ResponsiveContainer width="100%" height={Math.max(160, current.length * 36 + 32)}>
+            <BarChart data={current} layout="vertical" margin={{ top: 4, right: 48, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
               <XAxis type="number" tick={tick} axisLine={axis} tickLine={axis} />
-              <YAxis type="category" dataKey="label" width={116} tick={tick} axisLine={axis} tickLine={axis} />
+              <YAxis type="category" dataKey="label" width={116} interval={0} tick={tick} axisLine={axis} tickLine={axis} />
               <Tooltip {...tooltipStyle} formatter={(value) => [`${decimalLabel(Number(value))} cm`, 'Medida']} />
-              <Bar dataKey="value" fill="var(--color-chart-1)" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="value" fill="var(--color-chart-1)" radius={[0, 4, 4, 0]} maxBarSize={22}>
+                <LabelList
+                  dataKey="value"
+                  position="right"
+                  className="fill-foreground"
+                  fontSize={12}
+                  formatter={(value) => decimalLabel(Number(value))}
+                />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
           <details className="mt-2 text-xs text-muted-foreground">

@@ -17,6 +17,7 @@ import { ageFromBirthDate } from '../lib/age'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { normalizeDbError } from '../lib/errors'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return '-'
@@ -49,7 +50,7 @@ export default function AnamneseRevisar() {
   // sem aluno ainda (link de cadastro), quem revisa veio do Início
   const trail = id ? subjectTrail : [{ label: 'Início', to: '/dashboard' }]
 
-  if (query.isPending) return <p className="text-sm text-muted-foreground">Carregando...</p>
+  if (query.isPending) return <PageSkeleton label="Carregando" />
   if (query.isError || !query.data) {
     return (
       <div className="space-y-3">

@@ -845,6 +845,52 @@ export async function listOrgActivePlans(orgId: string): Promise<ActivePlanSumma
   })
 }
 
+export type RecentOrgLog = {
+  id: string
+  subjectId: string
+  subjectName: string
+  planId: string
+  dayLabel: string | null
+  performedAt: string
+  feel: number | null
+  // 'student' quando veio do link do aluno; o resto é registro do profissional
+  source: string
+}
+
+// Últimas sessões concluídas da org, de qualquer aluno: o "o que aconteceu"
+// do Início. Poucas linhas, então sem paginação. RLS vale.
+export async function listOrgRecentLogs(orgId: string, limit = 6): Promise<RecentOrgLog[]> {
+  const { data, error } = await supabase
+    .from('workout_logs')
+    .select('id, subject_id, plan_id, day_label, performed_at, feel, source, subjects(full_name)')
+    .eq('org_id', orgId)
+    .eq('in_progress', false)
+    .order('performed_at', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  const rows = (data ?? []) as unknown as Array<{
+    id: string
+    subject_id: string
+    plan_id: string
+    day_label: string | null
+    performed_at: string
+    feel: number | null
+    source: string
+    subjects: { full_name: string } | null
+  }>
+  return rows.map((r) => ({
+    id: r.id,
+    subjectId: r.subject_id,
+    subjectName: r.subjects?.full_name ?? '',
+    planId: r.plan_id,
+    dayLabel: r.day_label,
+    performedAt: r.performed_at,
+    feel: r.feel,
+    source: r.source,
+  }))
+}
+
 export type LogSummary = {
   // sessões concluídas (a partir da 0039; antes, todas)
   count: number

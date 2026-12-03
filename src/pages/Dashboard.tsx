@@ -10,11 +10,17 @@ import { buildWhatsAppHref } from '../lib/phone'
 import { usePendingIntakes } from '../features/anamnesis/intakeHooks'
 import { useUpcomingAppointments } from '../features/appointments/hooks'
 import { useLastAssessmentBySubject } from '../features/assessment/hooks'
-import { useOrgActivePlans, useOrgWorkoutLogSummary } from '../features/workout/hooks'
+import {
+  useOrgActivePlans,
+  useOrgRecentLogs,
+  useOrgWorkoutLogSummary,
+} from '../features/workout/hooks'
+import { feelOption } from '../features/workout/feel'
 import {
   buildCarteira,
   LOW_ADHERENCE_RATIO,
   QUIET_DAYS,
+  semanaDaCarteira,
   type CarteiraRow,
 } from '../features/workout/carteira'
 import { relativeDayLabel } from '../lib/reminders'
@@ -24,6 +30,8 @@ import { Badge } from '@/components/ui/badge'
 import { Initials } from '../components/Initials'
 import { subjectTermLabels } from '../lib/subjectTerm'
 import { QueryError } from '../components/QueryError'
+import { Ruler } from '../components/Ruler'
+import { ListSkeleton } from '../components/Skeleton'
 import { useClock } from '../lib/useClock'
 
 type Filtro = 'todos' | 'reavaliar' | 'sem-treino' | 'adesao'
@@ -125,6 +133,18 @@ export default function Dashboard() {
     [subjects, lastAssessQ.data, plansQ.data, logsQ.data, now]
   )
   const attentionRows = rows.filter((row) => row.attention > 0)
+  const semana = useMemo(
+    () =>
+      semanaDaCarteira({
+        activePlans: plansQ.data ?? [],
+        logSummary: logsQ.data ?? {},
+        now,
+      }),
+    [plansQ.data, logsQ.data, now]
+  )
+  const semanaDesdeLabel = `desde segunda, ${semana.desde.slice(8, 10)}/${semana.desde.slice(5, 7)}`
+  // Lista secundária: se falhar, some sem derrubar o resto do Início.
+  const recentLogs = useOrgRecentLogs(orgId).data ?? []
 
   async function handleOpenWhatsApp(row: CarteiraRow) {
     const firstName = row.name.trim().split(/\s+/)[0] || row.name
@@ -269,184 +289,246 @@ export default function Dashboard() {
       ) : null}
 
       {!hasLoadError ? (
-        <div className={`grid grid-cols-1 items-start gap-4 ${upcoming.length > 0 ? 'lg:grid-cols-5' : ''}`}>
-          <Card className={upcoming.length > 0 ? 'lg:col-span-3' : ''}>
-            <CardContent>
-              <section aria-labelledby="atencao-titulo">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 id="atencao-titulo" className="text-lg font-semibold">
-                    Precisam de atenção
-                  </h2>
-                  <Button asChild variant="ghost" size="sm">
-                    <Link to="/avaliados">Ver {labels.plural}</Link>
-                  </Button>
+        // Duas colunas no computador (o que pede ação à esquerda, a semana e a
+        // agenda à direita); no celular uma coluna só, com a semana no topo. Os
+        // blocos de cada coluna viram itens soltos no celular (display:
+        // contents) para a ordem poder mudar sem duplicar marcação.
+        <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_23rem]">
+          <div className="contents lg:block lg:space-y-12">
+            <section aria-labelledby="atencao-titulo" className="order-2">
+              <SectionHead id="atencao-titulo" title="Precisam de atenção">
+                <Link to="/avaliados" className={SECTION_LINK}>
+                  Ver {labels.plural}
+                </Link>
+              </SectionHead>
+              {!attentionPending && filtrosComItens.length > 1 ? (
+                <div
+                    className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+                    role="group"
+                    aria-label="Filtrar a lista"
+                  >
+                  {FILTROS.filter((f) => f.id === 'todos' || contagem(f) > 0).map((f) => {
+                    const ativo = f.id === filtroAtivo.id
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        title={f.title}
+                        aria-pressed={ativo}
+                        onClick={() => {
+                          setFiltro(f.id)
+                          setVerTodasPendencias(false)
+                        }}
+                        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none ${
+                          ativo
+                            ? 'border-foreground bg-foreground text-background'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                        }`}
+                      >
+                        {f.label}
+                        <span className={`tabular-nums ${ativo ? 'opacity-70' : ''}`}>{contagem(f)}</span>
+                      </button>
+                    )
+                  })}
                 </div>
+              ) : null}
 
-                {!attentionPending && filtrosComItens.length > 1 ? (
-                  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar a lista">
-                    {FILTROS.filter((f) => f.id === 'todos' || contagem(f) > 0).map((f) => {
-                      const ativo = f.id === filtroAtivo.id
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          title={f.title}
-                          aria-pressed={ativo}
-                          onClick={() => {
-                            setFiltro(f.id)
-                            setVerTodasPendencias(false)
-                          }}
-                          className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none ${
-                            ativo
-                              ? 'border-foreground bg-foreground text-background'
-                              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                          }`}
-                        >
-                          {f.label}
-                          <span className={`tabular-nums ${ativo ? 'opacity-70' : ''}`}>{contagem(f)}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                ) : null}
-
-                {attentionPending ? (
-                  <p role="status" className="py-6 text-sm text-muted-foreground">
-                    Carregando acompanhamentos...
+              {attentionPending ? (
+                <ListSkeleton label="Carregando acompanhamentos" />
+              ) : attentionRows.length === 0 ? (
+                <div className="pt-1 pb-2">
+                  <p className="text-sm font-medium">Acompanhamentos em dia</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {rows.length === 1 ? `O ${labels.singular} ativo está em dia. ` : ''}
+                    {rows.length > 1 ? `Os ${rows.length} ${labels.plural} ativos estão em dia. ` : ''}
+                    Nenhuma reavaliação, ausência recente ou baixa adesão exige ação agora.
                   </p>
-                ) : attentionRows.length === 0 ? (
-                  <div className="py-6">
-                    <p className="text-sm font-medium">Acompanhamentos em dia</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {rows.length === 1 ? `O ${labels.singular} ativo está em dia. ` : ''}
-                      {rows.length > 1 ? `Os ${rows.length} ${labels.plural} ativos estão em dia. ` : ''}
-                      Nenhuma reavaliação, ausência recente ou baixa adesão exige ação agora.
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="mt-2 divide-y" aria-label={`${labels.pluralCap} que precisam de atenção`}>
-                    {(verTodasPendencias ? visiveis : visiveis.slice(0, 5)).map((row) => (
-                      <li key={row.subjectId} className="flex items-start gap-3 py-3">
-                        <Link
-                          to={`/avaliados/${row.subjectId}`}
-                          className="group flex min-w-0 flex-1 items-start gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+                </div>
+              ) : (
+                <ul className="mt-2 divide-y" aria-label={`${labels.pluralCap} que precisam de atenção`}>
+                  {(verTodasPendencias ? visiveis : visiveis.slice(0, 5)).map((row) => (
+                    <li key={row.subjectId} className="flex items-start gap-3 py-3">
+                      <Link
+                        to={`/avaliados/${row.subjectId}`}
+                        className="group flex min-w-0 flex-1 items-start gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+                      >
+                        <Initials name={row.name} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium group-hover:underline">
+                            {row.name}
+                          </span>
+                          <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                            {row.planName ? `Plano ativo · ${row.planName}` : 'Sem plano ativo'}
+                          </span>
+                          <span className="mt-2 flex flex-wrap gap-1.5">
+                            {row.reassessDue ? <Badge variant="warn">Reavaliar</Badge> : null}
+                            {row.quiet ? <Badge variant="warn">Sem treino recente</Badge> : null}
+                            {lowAdherence(row) ? (
+                              <Badge variant="warn">
+                                {Math.round((row.adherencePct ?? 0) * 100)}% de adesão
+                              </Badge>
+                            ) : null}
+                          </span>
+                        </span>
+                      </Link>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={`Enviar mensagem no WhatsApp para ${row.name}`}
+                          title="Enviar mensagem pronta no WhatsApp"
+                          onClick={() => void handleOpenWhatsApp(row)}
                         >
-                          <Initials name={row.name} />
+                          <MessageCircle />
+                          <span className="hidden sm:inline">WhatsApp</span>
+                        </Button>
+                        {row.planId ? (
+                          <Button asChild variant="outline" size="sm">
+                            <Link to={`/avaliados/${row.subjectId}/treinos/${row.planId}/execucao`}>
+                              Execução
+                            </Link>
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!attentionPending && visiveis.length > 5 ? (
+                <div className="border-t pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setVerTodasPendencias((v) => !v)}
+                    aria-expanded={verTodasPendencias}
+                    className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    {verTodasPendencias ? 'Mostrar só os primeiros' : `Ver todos os ${visiveis.length}`}
+                  </button>
+                </div>
+              ) : null}
+              {!attentionPending && attentionRows.length > 0 && emDia > 0 ? (
+                <p className="border-t pt-3 text-sm text-muted-foreground">
+                  {emDia === 1
+                    ? `O outro ${labels.singular} ativo está em dia.`
+                    : `Os outros ${emDia} ${labels.plural} ativos estão em dia.`}
+                </p>
+              ) : null}
+            </section>
+
+            {recentLogs.length > 0 ? (
+              <section aria-labelledby="ultimos-titulo" className="order-4">
+                <SectionHead id="ultimos-titulo" title="Últimos treinos" />
+                <ul className="divide-y" aria-label="Últimos treinos registrados">
+                  {recentLogs.map((log) => {
+                    // "Normal" em toda linha vira ruído: só aparece o que destoa.
+                    const feel = log.feel === 2 ? null : feelOption(log.feel)
+                    return (
+                      <li key={log.id}>
+                        <Link
+                          to={`/avaliados/${log.subjectId}/treinos/${log.planId}/execucao`}
+                          className="group flex items-center gap-3 py-3 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+                        >
+                          <Initials name={log.subjectName} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium group-hover:underline">
-                              {row.name}
+                              {log.subjectName}
                             </span>
                             <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-                              {row.planName ? `Plano ativo · ${row.planName}` : 'Sem plano ativo'}
-                            </span>
-                            <span className="mt-2 flex flex-wrap gap-1.5">
-                              {row.reassessDue ? <Badge variant="warn">Reavaliar</Badge> : null}
-                              {row.quiet ? <Badge variant="warn">Sem treino recente</Badge> : null}
-                              {lowAdherence(row) ? (
-                                <Badge variant="warn">
-                                  {Math.round((row.adherencePct ?? 0) * 100)}% de adesão
-                                </Badge>
-                              ) : null}
+                              {log.dayLabel ? `Treino ${log.dayLabel}` : 'Treino'}
+                              {log.source === 'trainer' ? ' · registrado por você' : ''}
                             </span>
                           </span>
+                          <span className="shrink-0 text-right text-sm">
+                            <span className="block text-muted-foreground">
+                              {relativeDayLabel(log.performedAt, now)}
+                            </span>
+                            {feel ? (
+                              <span
+                                className={`mt-0.5 inline-flex items-center gap-1 ${log.feel === 1 ? 'text-warning' : 'text-muted-foreground'}`}
+                              >
+                                <feel.icon aria-hidden className="size-3.5" />
+                                {feel.label}
+                              </span>
+                            ) : null}
+                          </span>
                         </Link>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Enviar mensagem no WhatsApp para ${row.name}`}
-                            title="Enviar mensagem pronta no WhatsApp"
-                            onClick={() => void handleOpenWhatsApp(row)}
-                          >
-                            <MessageCircle />
-                            <span className="hidden sm:inline">WhatsApp</span>
-                          </Button>
-                          {row.planId ? (
-                            <Button asChild variant="outline" size="sm">
-                              <Link to={`/avaliados/${row.subjectId}/treinos/${row.planId}/execucao`}>
-                                Execução
-                              </Link>
-                            </Button>
-                          ) : null}
-                        </div>
                       </li>
-                    ))}
-                  </ul>
-                )}
-                {!attentionPending && visiveis.length > 5 ? (
-                  <div className="border-t pt-3">
-                    <button
-                      type="button"
-                      onClick={() => setVerTodasPendencias((v) => !v)}
-                      aria-expanded={verTodasPendencias}
-                      className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                    >
-                      {verTodasPendencias ? 'Mostrar só os primeiros' : `Ver todos os ${visiveis.length}`}
-                    </button>
-                  </div>
-                ) : null}
-                {!attentionPending && attentionRows.length > 0 && emDia > 0 ? (
+                    )
+                  })}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+
+          <div className="contents lg:block lg:space-y-12">
+            {semana.previstos > 0 ? (
+              <section aria-labelledby="semana-titulo" className="order-1">
+                <SectionHead id="semana-titulo" title="Esta semana">
+                  <span className="text-sm text-muted-foreground">{semanaDesdeLabel}</span>
+                </SectionHead>
+                <p className="flex items-baseline gap-2">
+                  <span className="num text-5xl leading-none font-semibold">{semana.feitos}</span>
+                  <span className="text-sm text-muted-foreground">
+                    de <span className="num font-medium text-foreground">{semana.previstos}</span> treinos
+                    previstos
+                  </span>
+                </p>
+                <Ruler
+                  className="mt-4"
+                  value={semana.feitos}
+                  total={semana.previstos}
+                  label="Treinos feitos na semana, somando todos os planos ativos"
+                />
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {semana.feitos >= semana.previstos
+                    ? 'Semana cumprida por toda a carteira.'
+                    : `Faltam ${semana.previstos - semana.feitos} até domingo, somando os planos ativos.`}
+                </p>
+              </section>
+            ) : null}
+
+            {upcoming.length > 0 ? (
+              <section aria-labelledby="compromissos-titulo" className="order-3">
+                <SectionHead id="compromissos-titulo" title="Próximos compromissos">
+                  <Link to="/agenda" aria-label="Abrir agenda completa" className={SECTION_LINK}>
+                    Agenda
+                  </Link>
+                </SectionHead>
+                <ul className="divide-y">
+                  {upcoming.slice(0, 4).map((appointment) => (
+                    <li key={appointment.id}>
+                      <Link
+                        to={`/avaliados/${appointment.subject_id}`}
+                        className="group flex items-center gap-3 py-3 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+                      >
+                        <DateTile iso={appointment.starts_at} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium group-hover:underline">
+                            {appointment.subjectName}
+                          </span>
+                          <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+                            {appointment.title}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right text-sm text-muted-foreground">
+                          <span className="block">{relativeDayLabel(appointment.starts_at, now)}</span>
+                          <span className="num block text-foreground">
+                            {appointmentTimeLabel(appointment.starts_at)}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {upcoming.length > 4 ? (
                   <p className="border-t pt-3 text-sm text-muted-foreground">
-                    {emDia === 1
-                      ? `O outro ${labels.singular} ativo está em dia.`
-                      : `Os outros ${emDia} ${labels.plural} ativos estão em dia.`}
+                    +{upcoming.length - 4} na agenda.
                   </p>
                 ) : null}
               </section>
-            </CardContent>
-          </Card>
-
-          {upcoming.length > 0 ? (
-            <Card className="lg:col-span-2">
-              <CardContent>
-                <section aria-labelledby="compromissos-titulo">
-                  <div className="flex items-center justify-between gap-4">
-                    <h2 id="compromissos-titulo" className="text-lg font-semibold">
-                      Próximos compromissos
-                    </h2>
-                    <Button asChild variant="ghost" size="sm">
-                      <Link to="/agenda" aria-label="Abrir agenda completa">
-                        Agenda
-                      </Link>
-                    </Button>
-                  </div>
-
-                  <ul className="mt-2 divide-y">
-                    {upcoming.slice(0, 3).map((appointment) => (
-                      <li key={appointment.id}>
-                        <Link
-                          to={`/avaliados/${appointment.subject_id}`}
-                          className="group flex items-center gap-3 py-3 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
-                        >
-                          <DateTile iso={appointment.starts_at} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium group-hover:underline">
-                              {appointment.subjectName}
-                            </span>
-                            <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-                              {appointment.title}
-                            </span>
-                          </span>
-                          <span className="shrink-0 text-right text-sm text-muted-foreground">
-                            <span className="block">{relativeDayLabel(appointment.starts_at, now)}</span>
-                            <span className="block tabular-nums">
-                              {appointmentTimeLabel(appointment.starts_at)}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  {upcoming.length > 3 ? (
-                    <p className="border-t pt-3 text-sm text-muted-foreground">
-                      +{upcoming.length - 3} na agenda.
-                    </p>
-                  ) : null}
-                </section>
-              </CardContent>
-            </Card>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -456,6 +538,31 @@ export default function Dashboard() {
           onRetry={() => void apptsQ.refetch()}
         />
       ) : null}
+    </div>
+  )
+}
+
+const SECTION_LINK =
+  'text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none rounded-sm'
+
+// Cabeçalho de seção sem caixa em volta: título, ação à direita e um fio
+// embaixo. Os blocos do Início se separam por espaço e por esse fio, não por
+// cartões empilhados.
+function SectionHead({
+  id,
+  title,
+  children,
+}: {
+  id: string
+  title: string
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-4 border-b pb-2.5">
+      <h2 id={id} className="text-lg font-semibold">
+        {title}
+      </h2>
+      {children}
     </div>
   )
 }

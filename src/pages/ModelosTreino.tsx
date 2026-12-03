@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { normalizeDbError } from '../lib/errors'
+import { ListSkeleton } from '@/components/Skeleton'
 
 function stripAccents(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -77,7 +78,7 @@ export default function ModelosTreino() {
       </div>
 
       {templatesQ.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando modelos...</p>
+        <ListSkeleton label="Carregando modelos" rows={2} />
       ) : templatesQ.isError ? (
         <QueryError
           message="Não foi possível carregar os modelos de treino."

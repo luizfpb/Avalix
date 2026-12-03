@@ -23,6 +23,7 @@ import { buildFitnessPrompt } from '../features/prompts/fitness'
 import { downloadBlob } from '../features/reports/download'
 import { logExport } from '../features/reports/audit'
 import type { Sex } from '../features/assessment/protocols'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -50,7 +51,7 @@ export default function TestesFisicosDetalhe() {
   const [pdfError, setPdfError] = useState<string | null>(null)
 
   if (subjectQuery.isPending || testQuery.isPending || listQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (subjectQuery.isError || testQuery.isError || listQuery.isError || !subjectQuery.data) {
     return (

@@ -5,7 +5,6 @@ import { billingBanner } from '../features/billing/rules'
 import { subjectTermLabels } from '../lib/subjectTerm'
 
 const TONES = {
-  note: 'bg-card',
   info: 'border-primary/25 bg-primary/5',
   warn: 'border-warning/35 bg-warning/10',
   danger: 'border-destructive/35 bg-destructive/10',
@@ -20,6 +19,21 @@ export function BillingBanner() {
   if (!data || location.pathname === '/configuracoes/plano') return null
   const banner = billingBanner(data, new Date(), subjectTermLabels(organization?.subject_term).plural)
   if (!banner) return null
+
+  // Aviso que não pede ação agora (teste com folga): uma linha discreta, sem
+  // caixa, para não disputar o topo de toda tela com o conteúdo.
+  if (banner.tone === 'note') {
+    return (
+      <p role="status" className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <span>{banner.text}</span>
+        {data.can_manage ? (
+          <Link to="/configuracoes/plano" className="font-medium text-foreground underline decoration-foreground/30 underline-offset-[3px] hover:decoration-foreground">
+            {banner.cta}
+          </Link>
+        ) : null}
+      </p>
+    )
+  }
 
   return (
     <div

@@ -17,6 +17,7 @@ import {
   listExercises,
   listOrgActivePlans,
   listOrgWorkoutLogSummary,
+  listOrgRecentLogs,
   listPlanSetHistory,
   listSubjectLastSets,
   listWorkoutLogSets,
@@ -175,6 +176,16 @@ export function useOrgWorkoutLogSummary(orgId: string | null | undefined) {
   return useQuery({
     queryKey: ['org-log-summary', orgId],
     queryFn: () => listOrgWorkoutLogSummary(orgId as string),
+    enabled: !!orgId,
+  })
+}
+
+// Chave debaixo de 'org-log-summary': quem salva ou apaga sessão já invalida
+// esse prefixo, e a lista de últimos treinos atualiza junto.
+export function useOrgRecentLogs(orgId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['org-log-summary', orgId, 'recentes'],
+    queryFn: () => listOrgRecentLogs(orgId as string),
     enabled: !!orgId,
   })
 }

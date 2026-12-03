@@ -24,6 +24,7 @@ import { QueryError } from '../components/QueryError'
 import { RecordMismatch } from '../components/RecordMismatch'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ReadOnlyNotice } from '../components/ReadOnlyGate'
+import { PageSkeleton } from '@/components/Skeleton'
 
 const TOOLS: { tool: Tool; label: string; icon: LucideIcon }[] = [
   { tool: 'move', label: 'Mover', icon: MousePointer2 },
@@ -241,11 +242,11 @@ function PosturaFotoEditor() {
           }}
         />
       ) : photoQuery.isPending || annotationQuery.isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <PageSkeleton label="Carregando a foto" />
       ) : !photo ? (
         <p className="text-sm text-destructive">Foto não encontrada.</p>
       ) : !url ? (
-        <p className="text-sm text-muted-foreground">Carregando imagem...</p>
+        <PageSkeleton label="Carregando a imagem" />
       ) : (
         <div className="flex justify-center rounded-md bg-muted/40 p-2">
           <AnnotationCanvas

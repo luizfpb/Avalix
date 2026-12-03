@@ -6,7 +6,7 @@ import { useOrganization } from '../features/organization/context'
 import { usePendingIntakes } from '../features/anamnesis/intakeHooks'
 import { subjectTermLabels } from '../lib/subjectTerm'
 import { roleLabel } from '../lib/roles'
-import { BrandLogo, BrandMark } from './BrandLogo'
+import { BrandLogo } from './BrandLogo'
 import { BillingBanner } from './BillingBanner'
 import { ReadOnlyGate } from './ReadOnlyGate'
 
@@ -24,10 +24,10 @@ const toolItems: NavItem[] = [
 
 const sideLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
-    'flex h-11 items-center gap-3 rounded-md px-3 text-[0.9375rem] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
+    'relative flex h-11 items-center gap-3 rounded-md px-3 text-[0.9375rem] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-chrome-foreground/50 focus-visible:outline-none',
     isActive
-      ? 'bg-accent text-foreground'
-      : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+      ? 'bg-chrome-active text-chrome-foreground before:absolute before:inset-y-2.5 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-mark'
+      : 'text-chrome-muted hover:bg-chrome-hover hover:text-chrome-foreground',
   ].join(' ')
 
 function PendingBadge({ count, mobile = false }: { count: number; mobile?: boolean }) {
@@ -38,7 +38,7 @@ function PendingBadge({ count, mobile = false }: { count: number; mobile?: boole
       className={
         mobile
           ? 'absolute right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-warning px-1 text-xs leading-none font-semibold text-background'
-          : 'ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-warning/15 px-1.5 text-xs leading-none font-semibold text-warning'
+          : 'ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-chrome-foreground px-1.5 text-xs leading-none font-semibold text-chrome'
       }
     >
       {count > 99 ? '99+' : count}
@@ -80,15 +80,14 @@ export function AppShell() {
       >
         Ir para o conteúdo principal
       </a>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r bg-card lg:flex xl:w-72">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-chrome text-chrome-foreground lg:flex xl:w-72">
         <Link
           to="/dashboard"
-          className="flex h-[4.5rem] shrink-0 items-center gap-3 border-b px-5 transition-colors hover:bg-accent/60"
+          className="flex h-[5rem] shrink-0 items-center px-6 transition-colors hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-chrome-foreground/50 focus-visible:outline-none focus-visible:ring-inset"
         >
-          <BrandMark size={36} />
           <span className="min-w-0">
-            <BrandLogo height={15} className="block text-foreground" />
-            <span className="mt-1 block truncate text-xs text-muted-foreground">
+            <BrandLogo height={17} className="block text-chrome-foreground" />
+            <span className="mt-1.5 block truncate text-xs text-chrome-muted">
               {organization?.name ?? 'Seu espaço profissional'}
             </span>
           </span>
@@ -104,8 +103,8 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <nav className="space-y-1 border-t pt-5" aria-labelledby="ferramentas-titulo">
-            <p id="ferramentas-titulo" className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+          <nav className="space-y-1 border-t border-chrome-border pt-5" aria-labelledby="ferramentas-titulo">
+            <p id="ferramentas-titulo" className="px-3 pb-1 text-xs font-medium text-chrome-muted">
               Ferramentas
             </p>
             {toolItems.map((item) => (
@@ -117,14 +116,14 @@ export function AppShell() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3 border-t px-5 py-4">
+        <div className="flex items-center gap-3 border-t border-chrome-border px-5 py-4">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{user?.email}</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">{roleLabel(role)}</span>
+            <span className="mt-0.5 block text-xs text-chrome-muted">{roleLabel(role)}</span>
           </span>
           <button
             onClick={() => signOut()}
-            className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+            className="grid size-9 shrink-0 place-items-center rounded-md text-chrome-muted transition-colors hover:bg-chrome-hover hover:text-chrome-foreground focus-visible:ring-2 focus-visible:ring-chrome-foreground/50 focus-visible:outline-none"
             title="Sair da conta"
             aria-label="Sair da conta"
           >
@@ -133,20 +132,19 @@ export function AppShell() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-40 border-b bg-background lg:hidden">
+      <header className="sticky top-0 z-40 bg-chrome text-chrome-foreground lg:hidden">
         <div className="flex h-14 items-center justify-between gap-4 px-4">
-          <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5">
-            <BrandMark size={30} />
+          <Link to="/dashboard" className="flex min-w-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-chrome-foreground/50 focus-visible:outline-none">
             <span className="min-w-0">
-              <BrandLogo height={13} className="block text-foreground" />
-              <span className="mt-0.5 block max-w-[12rem] truncate text-xs text-muted-foreground">
+              <BrandLogo height={14} className="block text-chrome-foreground" />
+              <span className="mt-1 block max-w-[14rem] truncate text-xs text-chrome-muted">
                 {organization?.name ?? 'Seu espaço profissional'}
               </span>
             </span>
           </Link>
           <button
             onClick={() => signOut()}
-            className="grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+            className="grid size-10 place-items-center rounded-md text-chrome-muted transition-colors hover:bg-chrome-hover hover:text-chrome-foreground focus-visible:ring-2 focus-visible:ring-chrome-foreground/50 focus-visible:outline-none"
             aria-label="Sair da conta"
           >
             <LogOut className="size-4" />
@@ -182,7 +180,7 @@ export function AppShell() {
             >
               {({ isActive }) => (
                 <>
-                  <span className={`relative rounded-full px-4 py-1 ${isActive ? 'bg-accent' : ''}`}>
+                  <span className={`relative rounded-full px-4 py-1 ${isActive ? 'bg-foreground/[0.08] text-foreground' : ''}`}>
                     <item.icon className="size-5" strokeWidth={1.8} />
                     {item.to === '/dashboard' ? <PendingBadge count={pendingCount} mobile /> : null}
                   </span>

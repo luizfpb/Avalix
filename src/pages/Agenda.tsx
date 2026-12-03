@@ -30,6 +30,7 @@ import { normalizeDbError } from '../lib/errors'
 import { QueryError } from '../components/QueryError'
 import { useClock } from '../lib/useClock'
 import { ReadOnlyNotice } from '../components/ReadOnlyGate'
+import { ListSkeleton, PageSkeleton } from '@/components/Skeleton'
 
 function pad(n: number): string {
   return String(n).padStart(2, '0')
@@ -104,7 +105,7 @@ export default function Agenda() {
   }, [apptsQuery.data, now])
 
   if (subjectsQuery.isPending || apptsQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando agenda...</p>
+    return <PageSkeleton label="Carregando agenda" />
   }
   if (subjectsQuery.isError || apptsQuery.isError) {
     return (
@@ -299,11 +300,14 @@ export default function Agenda() {
           <section className="space-y-3">
             <h2 className="text-base font-semibold">Próximos</h2>
             {apptsQuery.isPending ? (
-              <p className="text-sm text-muted-foreground">Carregando...</p>
+              <ListSkeleton label="Carregando a agenda" rows={2} />
             ) : upcoming.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum agendamento futuro.</p>
+              <p className="text-sm text-muted-foreground">
+                Nenhum agendamento futuro. O que for marcado aqui aparece também no Início, e cada
+                compromisso pode ir para o Google Agenda ou virar arquivo de calendário.
+              </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y border-y">
                 {upcoming.map((a) => (
                   <AppointmentItem
                     key={a.id}
@@ -318,6 +322,13 @@ export default function Agenda() {
                 ))}
               </ul>
             )}
+            {/* Uma vez só, e não repetido em cada compromisso. */}
+            {upcoming.length > 0 || past.length > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Ao usar o Google Agenda ou o arquivo .ics, o nome e os dados do agendamento são
+                enviados ao serviço escolhido.
+              </p>
+            ) : null}
           </section>
 
           {past.length > 0 ? (
@@ -330,7 +341,7 @@ export default function Agenda() {
                 {showPast ? 'Ocultar anteriores' : `Ver anteriores (${past.length})`}
               </button>
               {showPast ? (
-                <ul className="space-y-2">
+                <ul className="divide-y border-y">
                   {past.map((a) => (
                     <AppointmentItem
                       key={a.id}
@@ -385,11 +396,11 @@ function AppointmentItem({
   muted?: boolean
 }) {
   return (
-    <li className={`rounded-md border bg-card p-3 ${muted ? 'opacity-70' : ''}`}>
+    <li className={`py-3 ${muted ? 'opacity-70' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium">
-            {fmtDateTime(appt.starts_at)}
+            <span className="num">{fmtDateTime(appt.starts_at)}</span>
             {(() => {
               const rel = relativeDayLabel(appt.starts_at, new Date())
               const soon = rel === 'Hoje' || rel === 'Amanhã'
@@ -430,7 +441,7 @@ function AppointmentItem({
           </button>
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+      <div className="flex flex-wrap items-center gap-x-4 text-xs">
         <a
           href={googleCalendarUrl(toEvent(appt, subjectLabel))}
           target="_blank"
@@ -444,9 +455,6 @@ function AppointmentItem({
           <Download className="size-3.5" /> .ics (Apple/Outlook)
         </button>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Ao usar estas opções, o nome e os dados do agendamento são enviados ao serviço escolhido.
-      </p>
     </li>
   )
 }

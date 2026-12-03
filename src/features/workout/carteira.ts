@@ -99,3 +99,36 @@ export function buildCarteira(input: {
   }
   return rows.sort((a, b) => b.attention - a.attention || a.name.localeCompare(b.name))
 }
+
+// Treinos da semana corrente (segunda até hoje) somando toda a carteira, contra
+// o que os planos ativos preveem para a semana inteira. É a régua do Início:
+// diz se a semana está andando sem abrir aluno por aluno. Plano que ainda não
+// começou fica fora das duas pontas, para não cobrar semana que não existe.
+export function semanaDaCarteira(input: {
+  activePlans: ActivePlanSummary[]
+  logSummary: Record<string, LogSummary>
+  now: Date
+}): { feitos: number; previstos: number; desde: string } {
+  const d = new Date(input.now.getFullYear(), input.now.getMonth(), input.now.getDate())
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  const desde = isoDia(d)
+  const hojeIso = isoDia(input.now)
+  const vistos = new Set<string>()
+  let feitos = 0
+  let previstos = 0
+  for (const p of input.activePlans) {
+    // um plano ativo por aluno: o mais recente, como em buildCarteira
+    if (vistos.has(p.subjectId)) continue
+    vistos.add(p.subjectId)
+    if (p.startsOn && p.startsOn.slice(0, 10) > hojeIso) continue
+    previstos += Math.max(0, p.sessionsPerWeek)
+    const datas = input.logSummary[p.planId]?.recentDates ?? []
+    feitos += datas.filter((x) => x.slice(0, 10) >= desde && x.slice(0, 10) <= hojeIso).length
+  }
+  return { feitos, previstos, desde }
+}
+
+// data local em AAAA-MM-DD, o formato de performed_at
+function isoDia(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Copy, MessageCircle, Link2, Link2Off } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { ListSkeleton } from '@/components/Skeleton'
 import { normalizeDbError } from '../../lib/errors'
 import { useIssueWorkoutLink, useRevokeWorkoutLink, useWorkoutLink } from './hooks'
 import { loadWorkoutLinkLocal } from './linkStore'
@@ -82,8 +82,10 @@ function WorkoutLinkCardContent({
   }
 
   return (
-    <Card>
-      <CardContent className="space-y-2.5 py-4">
+    // Sem cartão próprio: mora dentro da seção Treinos, separado por um fio.
+    // Cartão dentro de seção dobrava as bordas e fazia o link parecer outro
+    // assunto.
+    <div className="space-y-2.5 border-t pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-medium">Link do treino para o aluno</p>
@@ -104,7 +106,7 @@ function WorkoutLinkCardContent({
         </div>
 
         {linkQuery.isPending ? (
-          <p className="text-xs text-muted-foreground">Carregando...</p>
+          <ListSkeleton label="Carregando o link do aluno" rows={1} />
         ) : link ? (
           <>
             <p className="text-xs text-muted-foreground">
@@ -132,9 +134,8 @@ function WorkoutLinkCardContent({
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                O endereço fica salvo só no aparelho onde o link foi gerado. Para enviá-lo daqui é
-                preciso emitir um novo: o histórico não se perde, mas o link antigo para de funcionar
-                no celular do aluno.
+                O endereço do link fica só no aparelho que o gerou. Para enviar daqui, emita um novo;
+                o histórico continua.
               </p>
             )}
 
@@ -153,7 +154,6 @@ function WorkoutLinkCardContent({
             {erro}
           </p>
         ) : null}
-      </CardContent>
 
       <ConfirmDialog
         open={confirmando}
@@ -185,6 +185,6 @@ function WorkoutLinkCardContent({
         }}
         onCancel={() => setConfirmandoNovo(false)}
       />
-    </Card>
+    </div>
   )
 }

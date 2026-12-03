@@ -155,6 +155,24 @@ Cole este arquivo no início de chats novos sobre o projeto. Última atualizaç�
 - **Links:** como o texto de ação tem a cor do texto, `a.text-primary` e `button.text-primary` ganham sublinhado fraco por padrão (camada base; o `hover:underline` continua).
 - **Sem mudança:** a marca (`--brand` `#2A0E52`: logo, ícone, `theme-color`, manifest) e os PDFs. Os templates de e-mail do repositório trocaram o botão e os links para grafite; precisam ser colados de novo no painel do Supabase para valer.
 
+## Identidade visual "Régua" (03/12/2026)
+
+- **O pedido:** frontend profissional e bonito, sem cara de feito por IA. A crítica das capturas (390 e 1440 px, claro e escuro, com o Supabase simulado) apontou: Inter neutra em tudo, roxo da marca só no logo, aviso de teste em caixa no topo de toda tela, Início vazio no computador, sete botões iguais no treino, ficha com cartão dentro de cartão e "Carregando..." solto em 37 lugares.
+- **Tipo:** Archivo variável (eixo de largura 62–125%) no lugar da Inter. Títulos com `font-stretch: 88%`; números com o utilitário `num` (largura 76% e algarismos tabulares), para carga, repetições, % de gordura e contagens lerem como instrumento de medida. Inputs, `time` e células de tabela usam algarismos tabulares.
+- **Cor:** a marca (`#2A0E52`) virou o cromo (barra lateral e cabeçalho do celular; tokens `--chrome*`). Os botões continuam grafite, pela decisão de 18/10. O magenta (`--mark`, `#ad567b` claro e `#d486a7` escuro) é só de progresso feito, nunca de botão.
+- **Assinatura:** `Ruler`, uma régua milimetrada que mostra o progresso (séries do treino na página do aluno, sessões na Execução, treinos da semana no Início). Fica sempre perto de 60 traços e marca com traço longo a divisa de cada unidade. Como `progressbar`, anuncia "N de M".
+- **Telas:**
+  - O aviso de teste grátis virou uma linha de texto com link.
+  - No Início, a régua da semana conta os treinos de segunda até hoje contra o previsto dos planos ativos (`semanaDaCarteira`). Também ganhou a lista "Últimos treinos" (`listOrgRecentLogs`, com a chave abaixo de `org-log-summary` para ser invalidada junto). As seções não usam mais cartões.
+  - Na ficha do aluno, a idade não se repete nos Dados e o consentimento vigente ocupa uma linha. O link do treino deixou de ser cartão dentro de cartão. No celular, Treino e Avaliações vêm antes do cadastro, e o briefing para IA foi para o fim.
+  - No treino, quatro ações ficam à vista e Duplicar, Salvar como modelo e Excluir ficam atrás de "Mais".
+  - Na Agenda, a lista ficou sem cartões, com o aviso de dados enviados ao Google ou ao .ics uma vez só.
+- **Carga e vazio:** `Skeleton`, `ListSkeleton` e `PageSkeleton` substituem o "Carregando..." solto. O texto continua para o leitor de tela (`role="status"`). Os estados vazios da ficha, da Agenda e da Execução agora dizem o que fazer.
+- **Correções vistas nas capturas:**
+  - Nas barras de "Circunferências atuais", 3 dos 7 nomes sumiam (26 px por barra e o Recharts escondia os rótulos que encavalavam). Agora são 36 px por barra, com `interval={0}` e o valor na ponta.
+  - O `DecimalInput` mostra vírgula (`12,5`) e guarda com ponto.
+- **Não feito:** menu suspenso de verdade (o app não tem componente de menu; "Mais" é uma divulgação com `aria-expanded`) e régua de semanas do mesociclo na Execução.
+
 ## Assinatura paga com Asaas (0049, 17/10/2026)
 
 - **Decisão:** cobrar pelo Asaas, em conta de pessoa física. Passo a passo e pendências em `docs/ASSINATURA.md`. O checkout recorrente do Asaas só aceita cartão (confirmado no sandbox), então há dois caminhos. Cartão vai pelo checkout hospedado e nunca passa pelo Avalix. Pix vai por assinatura `PIX` criada na API, com cliente de nome + CPF/CNPJ (exigidos pelo Asaas e não guardados aqui) e uma fatura por ciclo.

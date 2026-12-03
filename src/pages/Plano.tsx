@@ -33,6 +33,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { QueryError } from '../components/QueryError'
+import { ListSkeleton } from '@/components/Skeleton'
 
 // Depois do checkout, o webhook do Asaas leva alguns segundos (cartão) ou o
 // tempo de o aluno pagar o Pix. A tela consulta de novo por até 3 minutos.
@@ -83,7 +84,7 @@ export default function Plano() {
       ) : null}
 
       {query.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">Carregando...</p>
+        <ListSkeleton label="Carregando o plano" rows={2} avatar={false} />
       ) : query.isError || !billing ? (
         <QueryError onRetry={() => void query.refetch()} />
       ) : (

@@ -20,6 +20,7 @@ import { normalizeDbError } from '../lib/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { QueryError } from '../components/QueryError'
 import { ReadOnlyNotice } from '../components/ReadOnlyGate'
+import { ListSkeleton } from '@/components/Skeleton'
 
 export default function ExerciciosBiblioteca() {
   const { organization, role } = useOrganization()
@@ -127,7 +128,7 @@ export default function ExerciciosBiblioteca() {
           onRetry={() => void exercisesQuery.refetch()}
         />
       ) : isPending ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <ListSkeleton label="Carregando os exercícios" rows={4} avatar={false} />
       ) : filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum exercício encontrado.</p>
       ) : (

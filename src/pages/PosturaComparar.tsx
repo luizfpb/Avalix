@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 
 import { controlClass } from '@/lib/ui'
 import { QueryError } from '../components/QueryError'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -49,7 +50,7 @@ export default function PosturaComparar() {
   }, [photos, aId, bId])
 
   if (photosQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
 
   if (photosQuery.isError || urlsQuery.isError) {

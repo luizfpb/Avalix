@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCarteira } from './carteira'
+import { buildCarteira, semanaDaCarteira } from './carteira'
 import type { ActivePlanSummary, LogSummary } from './api'
 
 const now = new Date('2026-06-24T10:00:00')
@@ -177,5 +177,48 @@ describe('buildCarteira', () => {
       logSummary: { p1: { count: 6, lastDate: '2026-06-19', firstDate: '2026-06-03' } },
     })[0]
     expect(semDatas.adherencePct).toBe(1)
+  })
+})
+
+describe('semanaDaCarteira', () => {
+  // 24/06/2026 é uma quarta: a semana começa na segunda, 22/06.
+  it('soma os treinos de segunda até hoje contra o previsto da semana', () => {
+    const r = semanaDaCarteira({
+      activePlans,
+      logSummary: {
+        p1: { count: 3, lastDate: '2026-06-24', firstDate: '2026-05-27', recentDates: ['2026-06-24', '2026-06-22', '2026-06-19'] },
+        p2: { count: 1, lastDate: '2026-06-23', firstDate: '2026-05-27', recentDates: ['2026-06-23'] },
+      },
+      now,
+    })
+    expect(r).toEqual({ feitos: 3, previstos: 5, desde: '2026-06-22' })
+  })
+
+  it('no domingo a semana ainda é a que começou na segunda anterior', () => {
+    const r = semanaDaCarteira({
+      activePlans,
+      logSummary: { p1: { count: 1, lastDate: '2026-06-22', firstDate: null, recentDates: ['2026-06-22'] } },
+      now: new Date('2026-06-28T20:00:00'),
+    })
+    expect(r.desde).toBe('2026-06-22')
+    expect(r.feitos).toBe(1)
+  })
+
+  it('deixa de fora plano que ainda não começou e conta um plano por aluno', () => {
+    const r = semanaDaCarteira({
+      activePlans: [
+        ...activePlans,
+        { planId: 'p0', subjectId: 's1', name: 'antigo', weeks: 4, sessionsPerWeek: 4, startsOn: '2026-01-01', createdOn: null },
+        { planId: 'p3', subjectId: 's3', name: 'futuro', weeks: 4, sessionsPerWeek: 3, startsOn: '2026-07-01', createdOn: null },
+      ],
+      logSummary: {},
+      now,
+    })
+    expect(r).toEqual({ feitos: 0, previstos: 5, desde: '2026-06-22' })
+  })
+
+  it('sem as datas recentes (banco antes da 0039) não inventa treino', () => {
+    const r = semanaDaCarteira({ activePlans, logSummary: { p1: { count: 9, lastDate: '2026-06-24', firstDate: null } }, now })
+    expect(r.feitos).toBe(0)
   })
 })

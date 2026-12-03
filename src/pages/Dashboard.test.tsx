@@ -13,6 +13,7 @@ const {
   useLastAssessmentBySubjectMock,
   useOrgActivePlansMock,
   useOrgWorkoutLogSummaryMock,
+  useOrgRecentLogsMock,
 } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
   useOrganizationMock: vi.fn(),
@@ -22,6 +23,7 @@ const {
   useLastAssessmentBySubjectMock: vi.fn(),
   useOrgActivePlansMock: vi.fn(),
   useOrgWorkoutLogSummaryMock: vi.fn(),
+  useOrgRecentLogsMock: vi.fn(),
 }))
 
 vi.mock('../features/auth/context', () => ({
@@ -51,6 +53,7 @@ vi.mock('../features/assessment/hooks', () => ({
 vi.mock('../features/workout/hooks', () => ({
   useOrgActivePlans: useOrgActivePlansMock,
   useOrgWorkoutLogSummary: useOrgWorkoutLogSummaryMock,
+  useOrgRecentLogs: useOrgRecentLogsMock,
 }))
 
 function query<T>(data: T, overrides: Record<string, unknown> = {}) {
@@ -92,6 +95,7 @@ beforeEach(() => {
   useLastAssessmentBySubjectMock.mockReturnValue(query({ 'subject-1': '2026-08-01' }))
   useOrgActivePlansMock.mockReturnValue(query([]))
   useOrgWorkoutLogSummaryMock.mockReturnValue(query({}))
+  useOrgRecentLogsMock.mockReturnValue(query([]))
 })
 
 afterEach(() => {
@@ -248,5 +252,58 @@ describe('Dashboard', () => {
     useSubjectsMock.mockReturnValue(query([]))
     renderDashboard()
     expect(screen.getByRole('button', { name: /Explorar com aluno de exemplo/i })).toBeTruthy()
+  })
+
+  it('mostra a semana em régua: treinos feitos desde segunda contra o previsto', () => {
+    // 27/08/2026 é quinta; a semana começou na segunda, 24/08.
+    useOrgActivePlansMock.mockReturnValue(
+      query([
+        { planId: 'plan-1', subjectId: 'subject-1', name: 'ABC', weeks: 8, sessionsPerWeek: 3, startsOn: '2026-08-01', createdOn: null },
+      ])
+    )
+    useOrgWorkoutLogSummaryMock.mockReturnValue(
+      query({ 'plan-1': { count: 5, lastDate: '2026-08-26', firstDate: '2026-08-03', recentDates: ['2026-08-26', '2026-08-24', '2026-08-21'] } })
+    )
+
+    renderDashboard()
+
+    const section = screen.getByRole('heading', { name: 'Esta semana' }).closest('section') as HTMLElement
+    expect(within(section).getByText('desde segunda, 24/08')).toBeTruthy()
+    expect(
+      within(section).getByRole('progressbar', { name: /Treinos feitos na semana/ }).getAttribute('aria-valuetext')
+    ).toBe('2 de 3')
+    expect(within(section).getByText(/Faltam 1 até domingo/)).toBeTruthy()
+  })
+
+  it('sem plano ativo não mostra a semana', () => {
+    renderDashboard()
+    expect(screen.queryByRole('heading', { name: 'Esta semana' })).toBeNull()
+  })
+
+  it('lista os últimos treinos e leva à execução do plano', () => {
+    useOrgRecentLogsMock.mockReturnValue(
+      query([
+        { id: 'log-1', subjectId: 'subject-1', subjectName: 'Ana Souza', planId: 'plan-1', dayLabel: 'B', performedAt: '2026-08-26', feel: 1, source: 'student' },
+        { id: 'log-2', subjectId: 'subject-2', subjectName: 'Bruno Lima', planId: 'plan-2', dayLabel: 'A', performedAt: '2026-08-27', feel: 2, source: 'trainer' },
+      ])
+    )
+
+    renderDashboard()
+
+    const lista = screen.getByRole('list', { name: 'Últimos treinos registrados' })
+    const ana = within(lista).getByRole('link', { name: /Ana Souza/ })
+    expect(ana.getAttribute('href')).toBe('/avaliados/subject-1/treinos/plan-1/execucao')
+    expect(within(ana).getByText('Ontem')).toBeTruthy()
+    expect(within(ana).getByText('Foi difícil')).toBeTruthy()
+    const bruno = within(lista).getByRole('link', { name: /Bruno Lima/ })
+    expect(within(bruno).getByText(/registrado por você/)).toBeTruthy()
+    // "Normal" não aparece: só o que destoa
+    expect(within(bruno).queryByText('Normal')).toBeNull()
+  })
+
+  it('enquanto carrega, a lista de atenção mostra o esqueleto com texto para leitor de tela', () => {
+    useSubjectsMock.mockReturnValue(query(undefined, { isPending: true }))
+    renderDashboard()
+    expect(screen.getByRole('status').textContent).toContain('Carregando acompanhamentos')
   })
 })

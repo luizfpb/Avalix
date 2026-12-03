@@ -37,8 +37,8 @@ export function SetRowFields({
   const anterior = previous ? previousSetParts(previous) : null
   return (
     <div
-      className={`grid grid-cols-[2.5rem_repeat(4,minmax(0,1fr))] items-center gap-x-1.5 gap-y-0.5 rounded-md sm:gap-x-2 ${
-        done ? 'bg-success/[0.07]' : ''
+      className={`grid grid-cols-[2.75rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.85fr)] items-center gap-x-1.5 gap-y-0.5 rounded-lg py-0.5 transition-colors sm:gap-x-2 ${
+        done ? 'bg-mark/[0.07]' : ''
       }`}
     >
       {markable ? (
@@ -48,30 +48,30 @@ export function SetRowFields({
         aria-pressed={done}
         disabled={disabled}
         onClick={() => onChange('done', !done)}
-        className={`grid h-11 w-10 place-items-center justify-self-center rounded-md border text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
+        className={`num grid h-12 w-11 place-items-center justify-self-center rounded-lg border text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
           done
-            ? 'border-success bg-success/15 font-semibold text-success'
-            : 'border-input text-muted-foreground hover:bg-accent'
+            ? 'border-mark bg-mark text-white'
+            : 'border-input text-muted-foreground hover:border-foreground/40 hover:text-foreground'
         }`}
       >
         {done ? <Check className="size-5" aria-hidden="true" /> : number}
       </button>
       ) : (
-        <span className="text-center text-xs text-muted-foreground">{number}</span>
+        <span className="num text-center text-sm text-muted-foreground">{number}</span>
       )}
-      <DecimalInput aria-label={`Carga da série ${number} de ${name}`} className="h-11 w-full min-w-0 px-1 text-center"
+      <DecimalInput aria-label={`Carga da série ${number} de ${name}`} className="num h-12 w-full min-w-0 px-1 text-center text-xl font-semibold md:text-xl placeholder:text-base placeholder:font-normal"
         placeholder="kg" value={row.weight} disabled={disabled} onValueChange={(value) => onChange('weight', value)} />
-      <Input aria-label={`Repetições da série ${number} de ${name}`} className="h-11 w-full min-w-0 px-1 text-center"
+      <Input aria-label={`Repetições da série ${number} de ${name}`} className="num h-12 w-full min-w-0 px-1 text-center text-xl font-semibold md:text-xl placeholder:text-base placeholder:font-normal"
         type="number" inputMode="numeric" min={0} max={100} step={1} placeholder={repsPlaceholder}
         value={row.reps} disabled={disabled} onChange={(e) => onChange('reps', e.target.value)} />
-      <DecimalInput aria-label={`RIR da série ${number} de ${name}`} className="h-11 w-full min-w-0 px-1 text-center"
+      <DecimalInput aria-label={`RIR da série ${number} de ${name}`} className="num h-12 w-full min-w-0 px-1 text-center text-base md:text-base"
         placeholder={rirPlaceholder} value={row.rir} disabled={disabled || row.failure === true}
         onValueChange={(value) => onChange('rir', value)} />
-      <Input aria-label={`Descanso da série ${number} de ${name}`} className="h-11 w-full min-w-0 px-1 text-center"
+      <Input aria-label={`Descanso da série ${number} de ${name}`} className="num h-12 w-full min-w-0 px-1 text-center text-base md:text-base"
         type="number" inputMode="numeric" min={0} max={3600} step={1} placeholder={restPlaceholder}
         value={row.rest ?? ''} disabled={disabled} onChange={(e) => onChange('rest', e.target.value)} />
       {anterior ? (
-        <span className="col-span-3 col-start-2 row-start-2 text-xs leading-tight text-muted-foreground">
+        <span className="col-span-3 col-start-2 row-start-2 pl-1 text-xs leading-tight text-muted-foreground [font-variant-numeric:tabular-nums]">
           última: {anterior.serie}
           {anterior.descanso ? (
             <>
@@ -82,7 +82,7 @@ export function SetRowFields({
         </span>
       ) : null}
       <label className="col-start-5 row-start-2 flex min-h-11 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-        <input type="checkbox" className="size-5 accent-primary" checked={row.failure === true}
+        <input type="checkbox" className="size-5 accent-mark" checked={row.failure === true}
           aria-label={`Falha na série ${number} de ${name}`} disabled={disabled}
           onChange={(e) => onChange('failure', e.target.checked)} />
         Falha

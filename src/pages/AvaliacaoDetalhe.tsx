@@ -33,6 +33,7 @@ import { normalizeDbError } from '../lib/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { QueryError } from '../components/QueryError'
 import { subjectTermLabels } from '../lib/subjectTerm'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -63,7 +64,7 @@ export default function AvaliacaoDetalhe() {
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   if (query.isPending || subjectQuery.isPending || assessmentsQuery.isPending) {
-    return <p className="text-sm text-muted-foreground">Carregando...</p>
+    return <PageSkeleton label="Carregando" />
   }
   if (
     query.isError ||

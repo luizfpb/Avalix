@@ -26,6 +26,7 @@ import { controlClass } from '@/lib/ui'
 import { intakeSubmitErrorMessage } from '../features/anamnesis/submitErrors'
 import { clearDraft, useFormDraft } from '../lib/draft'
 import { reportHandledError, setErrlogLink } from '../lib/errlog'
+import { PageSkeleton } from '@/components/Skeleton'
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -94,7 +95,7 @@ export default function AnamnesePublica() {
   if (token && query.isPending) {
     return (
       <Shell>
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <PageSkeleton label="Carregando o questionário" />
       </Shell>
     )
   }

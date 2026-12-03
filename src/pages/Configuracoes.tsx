@@ -18,6 +18,7 @@ import { roleLabel } from '../lib/roles'
 import { SUBJECT_TERMS, subjectTermLabels } from '../lib/subjectTerm'
 import { controlClass } from '@/lib/ui'
 import { onRadioKeyDown, radioTabIndex } from '../lib/radioGroup'
+import { ListSkeleton } from '@/components/Skeleton'
 
 type AreaLink = { to: string; title: string; hint: string; icon: LucideIcon }
 
@@ -553,7 +554,7 @@ function MfaSettings() {
     await reload()
   }
 
-  if (loading) return <p role="status" className="text-sm text-muted-foreground">Carregando...</p>
+  if (loading) return <ListSkeleton label="Carregando a verificação em duas etapas" rows={1} />
 
   if (error && factors.length === 0 && !enrolling) {
     return (

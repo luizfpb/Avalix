@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { normalizeDbError } from '../lib/errors'
+import { ListSkeleton } from '@/components/Skeleton'
 
 // Visualizador da trilha de auditoria + erros de runtime (P5 da auditoria
 // v2.0). A trilha sempre existiu (audit_logs, imutável), mas só era legível
@@ -128,7 +129,7 @@ function AuditTrail({ orgId }: { orgId: string }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {query.isPending ? (
-          <p className="text-sm text-muted-foreground">Carregando...</p>
+          <ListSkeleton label="Carregando" rows={3} avatar={false} />
         ) : query.isError ? (
           <p className="text-sm text-destructive">{normalizeDbError(query.error)}</p>
         ) : rows.length === 0 ? (
@@ -210,7 +211,7 @@ function ErrorsCard({ orgId }: { orgId: string }) {
           </p>
         ) : null}
         {query.isPending ? (
-          <p className="text-sm text-muted-foreground">Carregando...</p>
+          <ListSkeleton label="Carregando" rows={3} avatar={false} />
         ) : query.isError ? (
           <p className="text-sm text-destructive">{normalizeDbError(query.error)}</p>
         ) : rows.length === 0 ? (
