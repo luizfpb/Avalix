@@ -13,6 +13,8 @@ const NOVAS = '2026-11-11'
 // Testes físicos (cardiorrespiratórios e neuromotores) entraram na landing e
 // na página de avaliação física.
 const TESTES_FISICOS = '2026-11-13'
+// Telas reais do app (redesenho Régua) e as perguntas de LGPD e do teste grátis.
+const TELAS = '2026-12-03'
 
 function esc(texto) {
   return String(texto)
@@ -22,10 +24,10 @@ function esc(texto) {
     .replace(/"/g, '&quot;')
 }
 
-function perguntasHtml(perguntas, titulo = 'Perguntas frequentes') {
-  return `<section class="secao" aria-labelledby="perguntas">
+function perguntasHtml(perguntas, titulo = 'Perguntas frequentes', id = 'perguntas', lide = '') {
+  return `<section class="secao" aria-labelledby="${id}">
         <div class="envoltorio">
-          <div class="cabeca-secao"><h2 id="perguntas">${titulo}</h2></div>
+          <div class="cabeca-secao"><h2 id="${id}">${titulo}</h2>${lide ? `\n            <p class="lide">${lide}</p>` : ''}</div>
           <div class="perguntas">
             ${perguntas.map(([q, r]) => `<details>
               <summary>${esc(q)}</summary>
@@ -58,6 +60,78 @@ function ctaCalc(texto = 'Quer guardar este resultado no cadastro do aluno e ger
               <p>${texto}</p>
               <a href="/cadastro">Testar o Avalix por 14 dias grátis →</a>
             </div>`
+}
+
+// ------------------------------------------------------------------ telas do app
+
+// Capturas do app com dados de exemplo (prévia local com o Supabase simulado),
+// em public/site/tela-*.webp. Largura e altura são as do arquivo.
+const TELA = {
+  aluno: {
+    src: '/site/tela-aluno-celular.webp', width: 780, height: 1470,
+    alt: 'Treino de exemplo aberto no celular da aluna: régua com 5 de 19 séries feitas e o supino reto com quatro séries marcadas, cada uma com a carga da última vez ao lado',
+  },
+  inicio: {
+    src: '/site/tela-inicio.webp', width: 1440, height: 1002,
+    // na tela estreita, o mesmo Início capturado no celular (o do computador fica ilegível)
+    celular: { src: '/site/tela-inicio-celular.webp', width: 780, height: 1580 },
+    alt: 'Início do Avalix com alunos de exemplo: régua com 10 de 21 treinos previstos na semana, alunos que precisam de atenção e próximos compromissos',
+  },
+  execucao: {
+    src: '/site/tela-execucao.webp', width: 1134, height: 1080,
+    celular: { src: '/site/tela-execucao-celular.webp', width: 780, height: 1840 },
+    alt: 'Tela de Execução do treino com uma aluna de exemplo: adesão de 6 de 9 sessões e o registro do treino do dia, com a carga e as repetições de cada série do supino',
+  },
+  evolucao: {
+    src: '/site/tela-evolucao.webp', width: 1134, height: 1230,
+    celular: { src: '/site/tela-evolucao-celular.webp', width: 780, height: 1610 },
+    alt: 'Tela de Evolução de uma aluna de exemplo: percentual de gordura, massa magra e IMC atuais e a queda do percentual de gordura em quatro avaliações, de março a novembro',
+  },
+}
+
+function img(t) {
+  if (t.celular) {
+    return `<picture>
+                <source media="(max-width: 860px)" srcset="${t.celular.src}" width="${t.celular.width}" height="${t.celular.height}" />
+                <img src="${t.src}" alt="${esc(t.alt)}" loading="lazy" decoding="async" width="${t.width}" height="${t.height}" />
+              </picture>`
+  }
+  return `<img src="${t.src}" alt="${esc(t.alt)}" loading="lazy" decoding="async" width="${t.width}" height="${t.height}" />`
+}
+
+function telasTreino(id, titulo) {
+  return `<section class="secao" id="${id}" aria-labelledby="${id}-titulo">
+        <div class="envoltorio">
+          <div class="cabeca-secao">
+            <h2 id="${id}-titulo">${titulo}</h2>
+            <p class="lide">Você manda o treino por link, o aluno marca as séries no celular e a semana de todos aparece no seu Início.</p>
+          </div>
+          <div class="telas">
+            <figure class="tela tela-celular">
+              ${img(TELA.aluno)}
+              <figcaption>
+                <h3>O aluno marca as séries</h3>
+                <p>O link vai pelo WhatsApp e abre no navegador, sem login e sem instalar nada. Em cada série aparece o que ele fez da última vez e a sugestão de carga para hoje. A régua mostra quanto do treino já foi.</p>
+              </figcaption>
+            </figure>
+            <figure class="tela tela-inicio">
+              ${img(TELA.inicio)}
+              <figcaption>
+                <h3>Você vê a semana no Início</h3>
+                <p>Cada treino registrado entra na conta da semana, contra o previsto nos planos ativos. Logo ao lado ficam quem está sem treino recente, com adesão baixa ou precisando reavaliar, os últimos treinos e os próximos compromissos.</p>
+              </figcaption>
+            </figure>
+          </div>
+          <p class="nota">Telas do Avalix com alunos de exemplo.</p>
+        </div>
+      </section>`
+}
+
+function telaNoTexto(t, legenda) {
+  return `<figure class="tela tela-texto">
+            ${img(t)}
+            <figcaption><p>${legenda}</p></figcaption>
+          </figure>`
 }
 
 const CATALOGO_FERRAMENTAS = {
@@ -243,30 +317,46 @@ function fichaHtml() {
 
 const PERGUNTAS_LANDING = [
   ['Preciso de cartão de crédito para testar?',
-    'Não. São 14 dias com todos os recursos liberados, sem cartão. Você só informa a forma de pagamento se decidir assinar.'],
-  ['O que acontece se eu não assinar depois do teste?',
-    'Nada é apagado. A conta fica só leitura: você continua vendo e exportando as avaliações e os treinos, mas não cria nem edita até assinar.'],
+    'Não. São 14 dias com todos os recursos liberados, sem cartão. Você só informa a forma de pagamento se decidir assinar. O teste vale uma vez por pessoa.'],
+  ['O que acontece quando acabam os 14 dias?',
+    'Nada é apagado. Sem assinatura, a conta fica só leitura: você continua vendo e exportando avaliações e treinos, corrigindo o cadastro dos alunos e excluindo registros, mas não cria nem edita avaliações, anamneses, treinos e agendamentos. Os alunos continuam abrindo o treino pelo link. Assinou e o pagamento foi confirmado, a edição volta sozinha.'],
   ['O aluno precisa baixar aplicativo ou criar conta?',
     'Não. Ele recebe um link (pelo WhatsApp, por exemplo) e abre a anamnese ou o treino direto no navegador do celular. Se quiser, adiciona o treino à tela inicial e ele funciona como um app.'],
   ['Funciona no celular?',
     'Sim. O Avalix roda no navegador do celular, do tablet e do computador, e pode ser instalado como app. O aluno registra o treino até sem internet; as séries sobem quando o sinal volta.'],
   ['Como é feito o pagamento?',
     'Por cartão de crédito, com cobrança automática, ou por Pix, com uma fatura a cada ciclo. Há plano mensal e anual; o anual sai pelo preço de 8 meses.'],
-  ['Posso cancelar quando quiser?',
-    'Sim, sem multa, pelo próprio app. O acesso continua até o fim do período pago. Em até 7 dias da primeira cobrança você pode pedir o reembolso integral.'],
-  ['Como fica a LGPD com dados de saúde dos alunos?',
-    'O aluno aceita o termo de consentimento antes de responder a anamnese, e o Avalix guarda o registro do aceite com a versão do texto. Você pode corrigir, exportar e excluir os dados de um aluno, e ativar a verificação em duas etapas na sua conta.'],
+  ['Posso cancelar quando quiser? E se eu me arrepender?',
+    `Pode, sem multa, em Ajustes › Plano e cobrança. Depois de cancelar não há nova cobrança, e o acesso completo continua até o fim do período já pago. Em até 7 dias da primeira cobrança, você pode pedir o reembolso integral pelo e-mail <a href="mailto:${SITE.email}">${SITE.email}</a> (direito de arrependimento, art. 49 do Código de Defesa do Consumidor).`],
+]
+
+// Cada resposta foi conferida no código e nos documentos: Termos de Uso
+// (src/features/legal/terms.ts), docs/DECISIONS.md (consentimento como
+// pré-condição de banco, visibilidade por papel, fotos, MediaPipe no aparelho),
+// AvaliadoDetalhe/AvaliadoForm (exportar e excluir) e a ausência de qualquer
+// chamada a serviço de IA em src/ e supabase/. Mudou lá, muda aqui.
+const PERGUNTAS_LGPD = [
+  ['Onde ficam os dados dos alunos?',
+    'No banco de dados e no armazenamento de arquivos do Supabase, com a hospedagem do site na Cloudflare. Cada conta só enxerga os próprios alunos: essa regra fica no banco, não só na tela. As fotos posturais ficam num armazenamento privado e abrem por links que vencem em minutos; antes do envio, o app reduz a foto e tira a localização e os metadados. Alguns desses provedores podem processar dados fora do Brasil, com as salvaguardas do art. 33 da LGPD.'],
+  ['O consentimento do aluno é registrado antes da avaliação?',
+    'Sim, e quem exige é o banco de dados: sem consentimento vigente, o Avalix não grava anamnese, avaliação, testes físicos nem fotos daquele aluno. O aceite guarda o nome digitado, a data e a versão do termo; para menor de 18 anos, quem aceita é o responsável. Na anamnese por link, o próprio aluno aceita antes de responder. Se ele revogar, nada novo é coletado, e o que já existe continua disponível para consulta e correção.'],
+  ['Quem vê os dados dos alunos?',
+    'Só quem faz parte da sua conta. Hoje cada conta é usada por um profissional, e o app ainda não tem convite para equipe. No banco, os papéis já estão separados: proprietário e administrador veem todos os alunos, e o profissional comum vê os dele. O aluno, pelo link, vê só os próprios dados. O Avalix trata os dados apenas para prestar o serviço e não os vende nem compartilha para publicidade.'],
+  ['Consigo exportar e apagar os dados de um aluno?',
+    `Sim. Na ficha do aluno, Exportar dados baixa um arquivo ZIP com todos os registros e as fotos; o histórico de avaliações também sai em CSV ou para o Excel. Excluir definitivamente apaga o aluno e tudo o que está ligado a ele, inclusive as fotos e o registro de consentimento, sem volta. Para apagar a conta inteira, peça pelo e-mail <a href="mailto:${SITE.email}">${SITE.email}</a>.`],
+  ['O Avalix envia dados de saúde para alguma IA?',
+    'Não. O Avalix não se conecta a nenhum serviço de IA. O botão Copiar briefing só monta um texto com anamnese, avaliações e testes, com o nome abreviado e sem contato nem data de nascimento, e o coloca na sua área de transferência. Se você colar esse texto numa IA, o envio é decisão e responsabilidade sua. A marcação automática da postura roda no próprio aparelho, e a foto não sai do navegador para isso.'],
 ]
 
 const landing = {
   arquivo: 'inicio.html',
   rota: '/',
-  atualizada: TESTES_FISICOS,
+  atualizada: TELAS,
   titulo: 'Avalix · Avaliação física, postural e treino para personal trainer',
   tituloSocial: 'Avalix · Avaliação física e postural',
   descricao:
     'Anamnese por link, avaliação física por dobras e circunferências, testes de VO2máx, força e flexibilidade, avaliação postural por foto, treino no celular do aluno e laudo em PDF com a sua marca. 14 dias grátis, sem cartão.',
-  perguntas: PERGUNTAS_LANDING,
+  perguntas: [...PERGUNTAS_LANDING, ...PERGUNTAS_LGPD],
   scripts: ['/site/precos.js'],
   jsonLd: [
     {
@@ -342,6 +432,8 @@ const landing = {
           </ol>
         </div>
       </section>
+
+      ${telasTreino('na-pratica', 'O treino na prática')}
 
       <section class="secao" id="recursos" aria-labelledby="recursos-titulo">
         <div class="envoltorio">
@@ -441,7 +533,9 @@ const landing = {
         </div>
       </section>
 
-      ${perguntasHtml(PERGUNTAS_LANDING)}
+      ${perguntasHtml(PERGUNTAS_LANDING, 'Teste grátis e assinatura')}
+
+      ${perguntasHtml(PERGUNTAS_LGPD, 'Dados dos alunos e LGPD', 'lgpd', 'Anamnese, medidas e fotos são dados de saúde, que a LGPD trata como sensíveis.')}
 
       ${chamada('Faça a próxima avaliação no Avalix', 'Cadastre-se, mande o link da anamnese para um aluno e veja o laudo pronto ainda hoje.')}`,
 }
@@ -451,7 +545,7 @@ const landing = {
 const avaliacaoFisica = {
   arquivo: 'avaliacao-fisica.html',
   rota: '/avaliacao-fisica',
-  atualizada: TESTES_FISICOS,
+  atualizada: TELAS,
   migalha: 'Avaliação física',
   titulo: 'Software de avaliação física para personal trainer · Avalix',
   descricao:
@@ -509,6 +603,7 @@ const avaliacaoFisica = {
 
           <h2>Evolução que o aluno entende</h2>
           <p>Cada avaliação nova fica ao lado da anterior. Você vê, medida por medida, o que subiu e o que desceu, e o Avalix só compara o que é comparável: protocolos diferentes não viram uma linha de gráfico enganosa.</p>
+          ${telaNoTexto(TELA.evolucao, 'Evolução de uma aluna de exemplo em quatro avaliações. Dali sai também o PDF de evolução.')}
 
           <h2>Laudo em PDF com a sua marca</h2>
           <p>Envie a sua logo uma vez e todo laudo sai com ela: dados do aluno, medidas, composição corporal e a comparação com a avaliação anterior. É o material que o aluno mostra para os outros.</p>
@@ -583,7 +678,7 @@ const avaliacaoPostural = {
 const appPersonal = {
   arquivo: 'app-para-personal-trainer.html',
   rota: '/app-para-personal-trainer',
-  atualizada: ATUALIZADA,
+  atualizada: TELAS,
   migalha: 'Treino e app do aluno',
   titulo: 'App para personal trainer: treino no celular do aluno · Avalix',
   descricao:
@@ -602,6 +697,8 @@ const appPersonal = {
         <div class="acoes"><a class="botao" href="/cadastro">Testar 14 dias grátis</a><a class="botao secundario" href="/calculadora-1rm">Calcular 1RM grátis</a></div>
       </header>
 
+      ${telasTreino('na-pratica', 'Do link ao registro')}
+
       <section class="secao">
         <div class="envoltorio texto">
           <h2>Montagem do treino</h2>
@@ -619,6 +716,7 @@ const appPersonal = {
 
           <h2>O que você acompanha</h2>
           <p>Cada sessão registrada aparece no cadastro do aluno. O painel mostra quem está treinando, quem sumiu e quem precisa de reavaliação, e o PDF do treino sai com a sua marca para quem prefere papel.</p>
+          ${telaNoTexto(TELA.execucao, 'Na Execução do treino ficam a adesão ao plano, as sessões que o aluno registrou e a progressão de carga de cada exercício. Atendimento presencial? Você registra a sessão ali mesmo.')}
         </div>
       </section>
 

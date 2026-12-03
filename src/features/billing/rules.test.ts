@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  usageSummary,
   billingBanner,
   daysLeft,
   formatDate,
@@ -85,6 +86,29 @@ describe('billingBanner', () => {
       tone: 'warn',
       text: 'Seu teste grátis termina em 3 dias (20/10/2026). Assine para continuar criando e editando.',
     })
+  })
+
+  it('nos últimos dias do teste diz o que a conta já tem e que nada é apagado', () => {
+    const trial = { status: 'trial' as const, has_subscription: false, current_period_end: null }
+    const b = billing({ ...trial, trial_ends_at: '2026-10-20T15:00:00Z' })
+    expect(billingBanner(b, NOW, 'alunos', { subjects: 6, assessments: 1, logs: 14 }, 'aluno')?.text).toBe(
+      'Seu teste grátis termina em 3 dias (20/10/2026). Até aqui: 6 alunos, 1 avaliação e 14 treinos registrados. Nada é apagado: sem assinatura, tudo continua disponível só para leitura.'
+    )
+    // conta vazia: não há o que perder, fica o aviso de sempre
+    expect(billingBanner(b, NOW, 'alunos', { subjects: 0, assessments: 0, logs: 0 }, 'aluno')?.text).toBe(
+      'Seu teste grátis termina em 3 dias (20/10/2026). Assine para continuar criando e editando.'
+    )
+    // com folga no teste, o resumo não entra
+    expect(
+      billingBanner(billing({ ...trial, trial_ends_at: '2026-10-31T15:00:00Z' }), NOW, 'alunos', { subjects: 6, assessments: 1, logs: 14 })?.tone
+    ).toBe('note')
+  })
+
+  it('o resumo de uso concorda número e palavra', () => {
+    expect(usageSummary({ subjects: 1, assessments: 0, logs: 1 }, 'cliente', 'clientes')).toBe(
+      'Até aqui: 1 cliente e 1 treino registrado.'
+    )
+    expect(usageSummary({ subjects: 0, assessments: 0, logs: 0 }, 'aluno', 'alunos')).toBeNull()
   })
 
   it('carência diz quando o acesso fica só leitura', () => {

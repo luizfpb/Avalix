@@ -100,7 +100,29 @@ export type Banner = { tone: BannerTone; text: string; cta: string }
 // 5 dias, então mais forte), para ninguém descobrir o prazo só no fim. Fora
 // dele, só quando há algo a fazer: pagamento em atraso, assinatura bloqueada
 // ou limite do plano batendo.
-export function billingBanner(b: OrgBilling, now: Date, subjectPlural: string): Banner | null {
+// O que a conta já tem no app, para o aviso de fim do teste dizer o que está
+// em jogo ("9 alunos, 30 avaliações") em vez de só a data. Opcional: sem a
+// 0063, o aviso sai como antes.
+export type BannerUsage = { subjects: number; assessments: number; logs: number }
+
+export function usageSummary(u: BannerUsage, subjectSingular: string, subjectPlural: string): string | null {
+  const parts = [
+    u.subjects > 0 ? `${u.subjects} ${plural(u.subjects, subjectSingular, subjectPlural)}` : null,
+    u.assessments > 0 ? `${u.assessments} ${plural(u.assessments, 'avaliação', 'avaliações')}` : null,
+    u.logs > 0 ? `${u.logs} ${plural(u.logs, 'treino registrado', 'treinos registrados')}` : null,
+  ].filter((p): p is string => !!p)
+  if (parts.length === 0) return null
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`
+  return `Até aqui: ${list}.`
+}
+
+export function billingBanner(
+  b: OrgBilling,
+  now: Date,
+  subjectPlural: string,
+  usage?: BannerUsage | null,
+  subjectSingular = subjectPlural.replace(/s$/, '')
+): Banner | null {
   if (b.status === 'courtesy') return null
 
   if (b.access === 'blocked') {
@@ -134,11 +156,17 @@ export function billingBanner(b: OrgBilling, now: Date, subjectPlural: string): 
           cta: 'Ver planos',
         }
       }
+      const head = days === 0
+        ? 'Seu teste grátis termina hoje.'
+        : `Seu teste grátis termina em ${days} ${plural(days, 'dia', 'dias')} (${until}).`
+      const resumo = usage ? usageSummary(usage, subjectSingular, subjectPlural) : null
+      // Com dados já lançados, o medo de quem não assina é perdê-los: o aviso
+      // diz que nada é apagado, e o que muda (só leitura).
       return {
         tone: 'warn',
-        text: days === 0
-          ? 'Seu teste grátis termina hoje. Assine para continuar criando e editando.'
-          : `Seu teste grátis termina em ${days} ${plural(days, 'dia', 'dias')} (${until}). Assine para continuar criando e editando.`,
+        text: resumo
+          ? `${head} ${resumo} Nada é apagado: sem assinatura, tudo continua disponível só para leitura.`
+          : `${head} Assine para continuar criando e editando.`,
         cta: 'Ver planos',
       }
     }

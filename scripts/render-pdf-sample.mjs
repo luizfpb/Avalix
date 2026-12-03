@@ -280,4 +280,75 @@ await save('testes-fisicos.pdf', generateFitnessPdf, {
     grip: { testedAt: '2026-07-15', value: 29.5, ratingLabel: 'Acima do corte de força baixa' },
   },
 })
+
+// Cor do estúdio (0063): uma escura, que entra como está, e uma clara, que o
+// gerador escurece nas linhas e troca por grafite no texto.
+const accentSample = assessmentData()
+await save('avaliacao-cor-escura.pdf', generateAssessmentPdf, { ...accentSample, accentColor: '#0E5E63' })
+await save('avaliacao-cor-clara.pdf', generateAssessmentPdf, { ...accentSample, accentColor: '#F2C94C' })
+await save('treino-cor-escura.pdf', generateWorkoutPdf, { ...workoutData(false, accentSample.assessment), accentColor: '#0E5E63' })
+
+// Relatório do mês: os dados passam pelas mesmas funções puras da tela.
+const { generateMonthlyPdf } = await import('../src/features/reports/monthlyPdf.tsx')
+const monthly = await import('../src/features/reports/monthlyReport.ts')
+function monthlyData(accentColor, message) {
+  const month = '2026-11'
+  const planDays = [
+    { label: 'A', name: 'Membros superiores' },
+    { label: 'B', name: 'Membros inferiores' },
+    { label: 'C', name: 'Complementar' },
+  ]
+  // Três por semana (A, B, C), com duas faltas e uma sessão em andamento.
+  const sessionDays = [3, 5, 7, 10, 12, 14, 17, 19, 24, 26, 28]
+  const logs = sessionDays.map((day, i) => ({
+    performed_at: `2026-11-${String(day).padStart(2, '0')}`,
+    day_label: planDays[i % 3].label,
+    week_number: Math.floor(i / 3) + 9,
+    feel: [3, 2, 3, 1, 3, 2, null, 3, 2, 3, 3][i],
+    in_progress: false,
+  }))
+  logs.push({ performed_at: '2026-11-30', day_label: 'B', week_number: 12, feel: null, in_progress: true })
+  const exercises = [
+    ['Supino reto com barra', 'A', 52, 8, 0.9],
+    ['Remada curvada', 'A', 46, 10, 0.7],
+    ['Agachamento livre', 'B', 70, 8, 1.6],
+    ['Leg press 45°', 'B', 160, 10, 3],
+    ['Levantamento terra romeno', 'B', 60, 8, 1.1],
+    ['Desenvolvimento com halteres', 'C', 14, 10, 0.25],
+    ['Rosca alternada com halteres', 'C', 10, 12, 0],
+  ]
+  const history = []
+  const names = {}
+  exercises.forEach(([name, label, base, reps, step], ex) => {
+    const id = `ex-${ex}`
+    names[id] = name
+    logs.filter((l) => !l.in_progress && l.day_label === label).forEach((l, k) => {
+      history.push({ exerciseId: id, performedAt: l.performed_at, weightKg: base + step * k, reps, rir: 2 })
+    })
+  })
+  const now = new Date('2026-12-03T10:00:00')
+  const completed = logs.filter((l) => !l.in_progress).map((l) => l.performed_at)
+  const assessments = [
+    { id: 'a1', assessed_at: '2026-09-04', created_at: '2026-09-04T10:00:00Z', weight_kg: 68, results: { bodyFatPct: 27.9, leanMassKg: 49.0 } },
+    { id: 'a2', assessed_at: '2026-11-27', created_at: '2026-11-27T10:00:00Z', weight_kg: 66.2, results: { bodyFatPct: 25.4, leanMassKg: 49.4 } },
+  ]
+  return {
+    ...identity,
+    subjectLabel: 'Aluna',
+    accentColor,
+    month,
+    planName: 'Hipertrofia · Acumulação',
+    sessionsPerWeek: 3,
+    adherence: monthly.monthAdherence({ month, startedOn: '2026-09-07', weeks: 16, sessionsPerWeek: 3, completedDates: completed, now }),
+    sessions: monthly.monthSessions(logs, planDays, month),
+    progressions: monthly.topMonthProgressions(history, month).map((p) => ({ ...p, name: names[p.exerciseId] })),
+    measures: monthly.monthMeasures(assessments, month),
+    message,
+    now,
+  }
+}
+await save('relatorio-mes.pdf', generateMonthlyPdf, monthlyData(null,
+  'Mariana, novembro foi o mês mais regular desde que começamos: só duas faltas, e o agachamento subiu bem. Em dezembro vamos manter as três sessões por semana e começar a semana de recuperação no dia 15.'))
+await save('relatorio-mes-cor.pdf', generateMonthlyPdf, monthlyData('#1F3A5F', null))
+await save('relatorio-mes-cor-clara.pdf', generateMonthlyPdf, monthlyData('#F2C94C', null))
 console.log(`Amostras ficticias salvas em: ${outDir}`)

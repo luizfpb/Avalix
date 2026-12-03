@@ -34,7 +34,9 @@ import { computeBmi, bmiCategory } from '../assessment/bmi'
 import { classifyBodyFat } from '../assessment/bodyFat'
 import { adultReferenceApplies } from '../assessment/adultReference'
 import { axisDomain, donutSlices } from './charts'
+import { distinctFrom } from './accent'
 import {
+  AccentProvider,
   InfoCard,
   MethodNote,
   ReportFooter,
@@ -45,11 +47,20 @@ import {
   issueNote,
   palette,
   pdfTheme,
+  useAccent,
   type InfoItem,
 } from './pdfTheme'
 
-const LEAN = palette.violet
 const FAT = palette.magenta
+
+// Séries que eram roxas (massa magra, peso, IMC, perímetros) passam a usar a
+// cor do estúdio. Se ela for parecida com o magenta da massa gorda, as duas
+// fatias do gráfico circular se confundiriam: aí a série volta ao roxo.
+function useSeriesColor(): { line: string; text: string } {
+  const accent = useAccent()
+  const line = distinctFrom(accent.fill, FAT, palette.violet)
+  return { line, text: line === accent.fill ? accent.text : palette.violet }
+}
 
 // um ponto do histórico cronológico do avaliado (uma avaliação). peso/IMC
 // existem sempre; %gordura/massas só quando houve protocolo de composição.
@@ -95,6 +106,8 @@ export type AssessmentPdfData = {
   // idade na data da coleta. Decide se as faixas adultas de IMC e gordura se
   // aplicam; a avaliação sem protocolo não tem snapshot com a idade.
   ageYears?: number | null
+  // cor do estúdio (#RRGGBB); ausente = o roxo de sempre
+  accentColor?: string | null
 }
 
 type TrendPoint = { value: number | null; date: string }
@@ -228,14 +241,15 @@ const TREND_METRICS: {
   title: string
   unit: string
   deltaUnit?: string
-  color: string
+  // 'fat' é o magenta fixo da massa gorda; 'series' é a cor do estúdio
+  tone: 'series' | 'fat'
   minSpan: number
 }[] = [
-  { key: 'bodyFatPct', title: '% de gordura', unit: '%', deltaUnit: ' p.p.', color: FAT, minSpan: 12 },
-  { key: 'weightKg', title: 'Peso', unit: ' kg', color: palette.violet, minSpan: 8 },
-  { key: 'bmi', title: 'IMC', unit: '', color: palette.violet, minSpan: 2 },
-  { key: 'leanMassKg', title: 'Massa magra', unit: ' kg', color: LEAN, minSpan: 5 },
-  { key: 'fatMassKg', title: 'Massa gorda', unit: ' kg', color: FAT, minSpan: 5 },
+  { key: 'bodyFatPct', title: '% de gordura', unit: '%', deltaUnit: ' p.p.', tone: 'fat', minSpan: 12 },
+  { key: 'weightKg', title: 'Peso', unit: ' kg', tone: 'series', minSpan: 8 },
+  { key: 'bmi', title: 'IMC', unit: '', tone: 'series', minSpan: 2 },
+  { key: 'leanMassKg', title: 'Massa magra', unit: ' kg', tone: 'series', minSpan: 5 },
+  { key: 'fatMassKg', title: 'Massa gorda', unit: ' kg', tone: 'fat', minSpan: 5 },
 ]
 
 // A mesma janela mínima em todas as regiões facilita comparar a amplitude.
@@ -309,12 +323,13 @@ const GRID_COLOR = palette.hairline
 
 function Donut({ lean, fat, bodyFatPct }: { lean: number; fat: number; bodyFatPct: number }) {
   const slices = donutSlices([lean, fat], 62, 62, 56, 44)
-  const colors = [LEAN, FAT]
+  const leanColor = useSeriesColor().line
+  const colors = [leanColor, FAT]
   return (
     <View style={styles.donut}>
       <Svg width={124} height={124} viewBox="0 0 124 124">
         {slices.map((s, i) => (
-          <Path key={i} d={s.d} fill={colors[i] ?? LEAN} />
+          <Path key={i} d={s.d} fill={colors[i] ?? leanColor} />
         ))}
       </Svg>
       <View style={styles.donutCenter}>
@@ -347,6 +362,7 @@ function TrendChart({
   unit,
   deltaUnit,
   color,
+  textColor = color,
   points,
   minSpan,
 }: {
@@ -355,6 +371,9 @@ function TrendChart({
   /** unidade da DIFERENÇA, quando não é a mesma do valor (ver TREND_METRICS) */
   deltaUnit?: string
   color: string
+  // a variação escrita no cabeçalho é texto: com cor do estúdio clara, ela
+  // usa a versão legível (ver accent.ts), e a linha continua na cor da marca
+  textColor?: string
   points: TrendPoint[]
   // menor janela do eixo Y, na unidade da métrica: impede que uma variação
   // dentro do erro de medida seja desenhada como uma curva dramática
@@ -389,7 +408,7 @@ function TrendChart({
     <View style={styles.trendCard} wrap={false}>
       <View style={styles.trendHeader}>
         <Text style={styles.trendTitle}>{metricTitle(title)}</Text>
-        <Text style={[styles.trendDelta, { color }]}>{deltaTxt}</Text>
+        <Text style={[styles.trendDelta, { color: textColor }]}>{deltaTxt}</Text>
       </View>
       <Text style={styles.trendUnit}>{unit.trim() || 'kg/m²'}</Text>
       <Svg width={CHART_W} height={CHART_H}>
@@ -453,6 +472,7 @@ function EvolutionSection({
   history: AssessmentHistoryPoint[]
   maxCharts?: number
 }) {
+  const series = useSeriesColor()
   if (history.length < 2) return null
   // PDF: últimos 10 pontos pra leitura limpa (no app a tela mostra todos)
   const recent = history.slice(-10)
@@ -469,17 +489,23 @@ function EvolutionSection({
   const comparabilidade = comparabilidadeDeProtocolos(recent.map((p) => p.protocolId))
   const chartRows = Array.from({ length: Math.ceil(charts.length / 2) }, (_, i) => (
     <View key={i} style={styles.evoRow} wrap={false}>
-      {charts.slice(i * 2, i * 2 + 2).map(({ m, points }) => (
-        <TrendChart
-          key={m.key}
-          title={m.title}
-          unit={m.unit}
-          deltaUnit={m.deltaUnit}
-          color={comparabilidade.protocoloMudou && METRICAS_DEPENDENTES_DO_PROTOCOLO.has(m.key) ? palette.muted : m.color}
-          points={points}
-          minSpan={m.minSpan}
-        />
-      ))}
+      {charts.slice(i * 2, i * 2 + 2).map(({ m, points }) => {
+        const neutral = comparabilidade.protocoloMudou && METRICAS_DEPENDENTES_DO_PROTOCOLO.has(m.key)
+        const line = neutral ? palette.muted : m.tone === 'fat' ? FAT : series.line
+        const text = neutral ? palette.muted : m.tone === 'fat' ? FAT : series.text
+        return (
+          <TrendChart
+            key={m.key}
+            title={m.title}
+            unit={m.unit}
+            deltaUnit={m.deltaUnit}
+            color={line}
+            textColor={text}
+            points={points}
+            minSpan={m.minSpan}
+          />
+        )
+      })}
     </View>
   ))
   return (
@@ -499,12 +525,13 @@ function EvolutionSection({
 }
 
 function CircumferenceEvolution({ rows }: { rows: SubjectCircumference[] }) {
+  const color = useSeriesColor()
   const series = buildCircSeries(rows, 12, 10)
   if (series.length === 0) return null
   const chartRows = Array.from({ length: Math.ceil(series.length / 2) }, (_, i) => (
     <View key={i} style={styles.evoRow} wrap={false}>
       {series.slice(i * 2, i * 2 + 2).map((s) => (
-        <TrendChart key={s.label} title={s.label} unit=" cm" color={palette.violet} points={s.points} minSpan={CIRC_MIN_SPAN} />
+        <TrendChart key={s.label} title={s.label} unit=" cm" color={color.line} textColor={color.text} points={s.points} minSpan={CIRC_MIN_SPAN} />
       ))}
     </View>
   ))
@@ -665,6 +692,7 @@ function AssessmentMeasures({ skinfolds, circumferences }: Pick<AssessmentPdfDat
 }
 
 function AssessmentDoc({ data }: { data: AssessmentPdfData }) {
+  const leanColor = useSeriesColor().line
   const { assessment, skinfolds, circumferences } = data
   const r = assessment.results as AssessmentResultSnapshot | null
   const bmi = computeBmi(assessment.weight_kg, assessment.height_cm)
@@ -695,7 +723,7 @@ function AssessmentDoc({ data }: { data: AssessmentPdfData }) {
             <Donut lean={r.leanMassKg} fat={r.fatMassKg} bodyFatPct={r.bodyFatPct} />
             <View style={{ flex: 1 }}>
               <Text style={styles.compositionTitle}>Composição corporal</Text>
-              <MassValue color={LEAN} label="Massa magra" mass={r.leanMassKg} share={100 - r.bodyFatPct} />
+              <MassValue color={leanColor} label="Massa magra" mass={r.leanMassKg} share={100 - r.bodyFatPct} />
               <MassValue color={FAT} label="Massa gorda" mass={r.fatMassKg} share={r.bodyFatPct} />
               <Text style={styles.compositionNote}>Gordura corporal: {classifyBodyFat(r.inputs.sex, r.bodyFatPct, ageYears).label}.</Text>
               <Text style={styles.compositionNote}>Estimativa pelo protocolo registrado.</Text>
@@ -761,7 +789,7 @@ function AssessmentDoc({ data }: { data: AssessmentPdfData }) {
 
 export async function generateAssessmentPdf(data: AssessmentPdfData): Promise<Blob> {
   registerReportFonts()
-  return pdf(<AssessmentDoc data={data} />).toBlob()
+  return pdf(<AccentProvider color={data.accentColor}><AssessmentDoc data={data} /></AccentProvider>).toBlob()
 }
 
 // =====================================================================
@@ -779,6 +807,7 @@ export type EvolutionPdfData = {
   logoUrl?: string | null
   history: AssessmentHistoryPoint[]
   circumferenceHistory: SubjectCircumference[]
+  accentColor?: string | null
 }
 
 type SummaryRow = { label: string; unit: string; deltaUnit: string; from: number; to: number }
@@ -882,5 +911,5 @@ function EvolutionDoc({ data }: { data: EvolutionPdfData }) {
 
 export async function generateEvolutionPdf(data: EvolutionPdfData): Promise<Blob> {
   registerReportFonts()
-  return pdf(<EvolutionDoc data={data} />).toBlob()
+  return pdf(<AccentProvider color={data.accentColor}><EvolutionDoc data={data} /></AccentProvider>).toBlob()
 }

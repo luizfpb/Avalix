@@ -2,6 +2,7 @@ import { Document, Page, StyleSheet, View, pdf } from '@react-pdf/renderer'
 import { Text } from './pdfText'
 import { registerReportFonts } from './pdfFonts'
 import {
+  AccentProvider,
   InfoCard,
   MethodNote,
   ReportFooter,
@@ -25,6 +26,9 @@ export type FitnessPdfData = {
   subjectLabel?: string
   evaluatorName?: string | null
   logoUrl?: string | null
+  // cor do estúdio (#RRGGBB): aqui só no fio do cabeçalho, porque as cores
+  // do laudo (verde, grafite e âmbar) são as da classificação
+  accentColor?: string | null
   sex: Sex
   ageYears: number | null
   testedAt: string
@@ -323,5 +327,5 @@ function FitnessReportDocument({ data }: { data: FitnessPdfData }) {
 
 export async function generateFitnessPdf(data: FitnessPdfData): Promise<Blob> {
   registerReportFonts()
-  return pdf(<FitnessReportDocument data={data} />).toBlob()
+  return pdf(<AccentProvider color={data.accentColor}><FitnessReportDocument data={data} /></AccentProvider>).toBlob()
 }

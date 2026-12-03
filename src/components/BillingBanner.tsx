@@ -3,6 +3,7 @@ import { useOrganization } from '../features/organization/context'
 import { useOrgBilling } from '../features/billing/api'
 import { billingBanner } from '../features/billing/rules'
 import { subjectTermLabels } from '../lib/subjectTerm'
+import { useOrgActivation } from '../features/activation/api'
 
 const TONES = {
   info: 'border-primary/25 bg-primary/5',
@@ -16,8 +17,11 @@ export function BillingBanner() {
   const { organization } = useOrganization()
   const { data } = useOrgBilling(organization?.id)
   const location = useLocation()
+  // Só pesa no aviso dos últimos dias do teste; nos outros casos nem é lida.
+  const { data: activation } = useOrgActivation(data?.status === 'trial' ? organization?.id : null)
   if (!data || location.pathname === '/configuracoes/plano') return null
-  const banner = billingBanner(data, new Date(), subjectTermLabels(organization?.subject_term).plural)
+  const labels = subjectTermLabels(organization?.subject_term)
+  const banner = billingBanner(data, new Date(), labels.plural, activation, labels.singular)
   if (!banner) return null
 
   // Aviso que não pede ação agora (teste com folga): uma linha discreta, sem

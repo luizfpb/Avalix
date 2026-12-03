@@ -1086,3 +1086,70 @@ fieldset.campo {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------------ telas do app */
+
+/* Capturas reais do app (dados de exemplo). O celular fica estreito ao lado
+   da tela do computador; abaixo de 860 px, uma embaixo da outra. */
+.telas {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 40px 48px;
+  align-items: start;
+}
+.tela {
+  margin: 0;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.tela picture {
+  display: block;
+}
+.tela img {
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+.tela-celular img {
+  border-radius: 24px;
+}
+.tela figcaption {
+  display: grid;
+  gap: 6px;
+  max-width: 40rem;
+}
+.tela figcaption p {
+  color: var(--texto-2);
+  font-size: 0.95rem;
+}
+.telas + .nota {
+  margin-top: 24px;
+}
+.texto > .tela-texto {
+  max-width: none;
+  margin: 8px 0;
+}
+.tela-texto figcaption p {
+  font-size: 0.9rem;
+}
+@media (max-width: 860px) {
+  .telas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tela-celular,
+  .tela-inicio {
+    max-width: 320px;
+  }
+  .tela-inicio img {
+    border-radius: 24px;
+  }
+  .texto > .tela-texto:has(picture) {
+    max-width: 320px;
+  }
+  .tela-texto picture img {
+    border-radius: 24px;
+  }
+}

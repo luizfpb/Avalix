@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { removeOrgLogo, signedLogoUrl, uploadOrgLogo } from '../features/organization/logo'
+import { orgPdfAccent, saveOrgPdfAccent } from '../features/organization/pdfAccent'
+import { PDF_ACCENT_PRESETS, accentAdjustments, normalizeHex, resolvePdfAccent } from '../features/reports/accent'
 import type { Factor } from '@supabase/supabase-js'
 import { Calculator, ChevronRight, CreditCard, Dumbbell, Monitor, Moon, ScrollText, ShieldCheck, Sun, type LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -70,6 +72,7 @@ export default function Configuracoes() {
             <Info label="Seu papel" value={roleLabel(role)} />
             <IdentitySettings />
             <LogoSettings />
+            <PdfAccentSettings />
             <ContactSettings />
           </CardContent>
         </Card>
@@ -414,6 +417,157 @@ function LogoSettings() {
         Ideal: PNG com fundo transparente, de preferência horizontal, com cerca de 800 × 250 px.
         Aceita PNG, JPEG ou WebP até 10 MB; imagens grandes são reduzidas antes do envio.
       </p>
+    </div>
+  )
+}
+
+// Cor do estúdio nos PDFs (0063). Fica junto do logo porque as duas coisas
+// respondem à mesma pergunta do profissional: "o relatório parece meu?".
+// A prévia é um pedaço de papel (fundo branco também no tema escuro), com as
+// mesmas regras de contraste que o gerador aplica (reports/accent.ts).
+function PdfAccentSettings() {
+  const { organization, role, refresh } = useOrganization()
+  const canManage = role === 'owner' || role === 'admin'
+  const saved = orgPdfAccent(organization)
+  const [text, setText] = useState(saved ?? '')
+  const [busy, setBusy] = useState<'save' | 'remove' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+
+  // A organização recarregada (outra aba, outro admin) atualiza o campo.
+  useEffect(() => {
+    setText(saved ?? '')
+  }, [saved])
+
+  const draft = normalizeHex(text)
+  const typedInvalid = text.trim() !== '' && draft == null
+  const dirty = draft != null && draft !== saved
+  const adjust = draft ? accentAdjustments(draft) : null
+  const presetValues = PDF_ACCENT_PRESETS.map((p) => p.hex)
+  const checkedPreset = draft && presetValues.includes(draft) ? draft : ''
+
+  async function save(hex: string | null) {
+    if (!organization) return
+    setBusy(hex ? 'save' : 'remove')
+    setError(null)
+    setDone(null)
+    try {
+      await saveOrgPdfAccent(organization.id, hex)
+      await refresh()
+      setDone(hex ? 'Cor salva. Os próximos PDFs saem com ela.' : 'Cor removida. Os próximos PDFs voltam ao roxo do Avalix.')
+    } catch (err) {
+      setError(normalizeDbError(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <span className="block text-xs text-muted-foreground">Cor dos relatórios (aparece nos PDFs)</span>
+      <div className="flex flex-wrap items-start gap-4">
+        <AccentPreview hex={draft ?? saved} orgName={organization?.name ?? ''} />
+        {canManage ? (
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cores prontas">
+              {PDF_ACCENT_PRESETS.map((p, i) => {
+                const checked = checkedPreset === p.hex
+                return (
+                  <button
+                    key={p.hex}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    aria-label={p.name}
+                    title={p.name}
+                    // Sem cor pronta marcada (cor digitada), a primeira recebe o Tab.
+                    tabIndex={checkedPreset ? radioTabIndex(checked) : i === 0 ? 0 : -1}
+                    disabled={busy !== null}
+                    onClick={() => setText(p.hex)}
+                    onKeyDown={(e) => onRadioKeyDown(e, presetValues, checkedPreset || presetValues[0], setText)}
+                    className={[
+                      'size-8 rounded-full border border-black/10 transition-shadow focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
+                      checked ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card' : '',
+                    ].join(' ')}
+                    style={{ backgroundColor: p.hex }}
+                  />
+                )
+              })}
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="org-pdf-accent">Código da cor</Label>
+                <Input
+                  id="org-pdf-accent"
+                  value={text}
+                  placeholder="#1F3A5F"
+                  maxLength={7}
+                  spellCheck={false}
+                  autoComplete="off"
+                  className="w-32 font-mono uppercase"
+                  disabled={busy !== null}
+                  aria-invalid={typedInvalid}
+                  aria-describedby="org-pdf-accent-hint"
+                  onChange={(e) => {
+                    setText(e.target.value)
+                    setDone(null)
+                  }}
+                />
+              </div>
+              <Button type="button" size="sm" variant="outline" disabled={busy !== null || !dirty} onClick={() => void save(draft)}>
+                {busy === 'save' ? 'Salvando...' : 'Salvar cor'}
+              </Button>
+              {saved ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy !== null}
+                  onClick={() => void save(null)}
+                >
+                  {busy === 'remove' ? 'Removendo...' : 'Usar o padrão'}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {typedInvalid ? (
+        <p role="alert" className="text-xs text-destructive">Use o formato #RRGGBB, por exemplo #1F3A5F.</p>
+      ) : adjust?.darkened ? (
+        <p className="text-xs text-muted-foreground">
+          Cor muito clara para o papel branco: nos PDFs, as linhas saem num tom mais escuro e os textos, em grafite.
+        </p>
+      ) : adjust?.textFallback ? (
+        <p className="text-xs text-muted-foreground">
+          Cor clara: nos PDFs, ela fica nas linhas e nos gráficos, e os textos saem em grafite para continuar legíveis.
+        </p>
+      ) : null}
+      {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
+      {done ? <p role="status" className="text-xs text-muted-foreground">{done}</p> : null}
+      <p id="org-pdf-accent-hint" className="text-xs text-muted-foreground">
+        {canManage
+          ? 'Entra no fio abaixo do logo, nos gráficos e nos links de vídeo. Sem cor escolhida, os PDFs usam o roxo do Avalix.'
+          : 'Só o dono ou um administrador altera a cor dos relatórios.'}
+      </p>
+    </div>
+  )
+}
+
+// Pedaço de papel com o que muda no PDF: o fio abaixo do nome, uma linha de
+// gráfico e um texto colorido. Decorativo (o leitor de tela lê o código).
+function AccentPreview({ hex, orgName }: { hex: string | null; orgName: string }) {
+  const accent = resolvePdfAccent(hex)
+  return (
+    <div aria-hidden="true" className="w-44 shrink-0 rounded-md border bg-white p-3 text-[#18181B]">
+      <p className="truncate text-xs font-semibold">{orgName || 'Seu estúdio'}</p>
+      <div className="mt-1.5 h-[2px]" style={{ backgroundColor: accent.custom ? accent.fill : 'transparent' }} />
+      <svg viewBox="0 0 150 34" className="mt-2 block h-8 w-full">
+        <line x1="0" y1="30" x2="150" y2="30" stroke="#E4E4E7" strokeWidth="1" />
+        <polyline points="4,26 40,21 76,17 112,12 146,6" fill="none" stroke={accent.fill} strokeWidth="2" />
+        <circle cx="146" cy="6" r="3" fill={accent.fill} />
+      </svg>
+      <p className="mt-1 text-xs font-semibold" style={{ color: accent.text }}>+2,5 kg no mês</p>
     </div>
   )
 }

@@ -802,16 +802,19 @@ export default function TreinoAluno() {
         >
           Sair deste aparelho
         </button>
+        {/* Quem treina com link às vezes também dá aula: a linha diz o que é o
+            Avalix e leva à página para profissionais, sem disputar com o treino. */}
         <p className="mt-3 text-[11px] text-muted-foreground/80">
-          Feito no{' '}
+          Treino montado com o{' '}
           <a
-            href="https://avalixfit.com.br"
+            href="https://avalixfit.com.br/app-para-personal-trainer"
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-2 hover:text-foreground"
           >
-            Avalix · avalixfit.com.br
+            Avalix
           </a>
+          , app de avaliação física e treino para personal trainers.
         </p>
         <ConfirmDialog
           open={confirmarSaida}

@@ -35,6 +35,7 @@ import { circumferenceLabel } from '../features/assessment/sites'
 import { useOrganization } from '../features/organization/context'
 import { useAuth } from '../features/auth/context'
 import { loadOrgLogoDataUrl } from '../features/organization/logo'
+import { orgPdfAccent } from '../features/organization/pdfAccent'
 import { downloadBlob } from '../features/reports/download'
 import { logExport } from '../features/reports/audit'
 import { CopyPromptButton } from '../features/prompts/CopyPromptButton'
@@ -133,6 +134,7 @@ export default function Evolucao() {
         subjectName: subjectQuery.data?.full_name ?? '',
         evaluatorName,
         logoUrl,
+        accentColor: orgPdfAccent(organization),
         history,
         circumferenceHistory: circsQuery.data ?? [],
       })

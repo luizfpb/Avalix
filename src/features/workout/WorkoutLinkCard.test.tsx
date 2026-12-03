@@ -9,6 +9,8 @@ vi.mock('./hooks', () => ({
   useIssueWorkoutLink: (subjectId: string) => ({ mutateAsync: () => m.issue(subjectId) }),
   useRevokeWorkoutLink: () => ({}),
 }))
+vi.mock('../organization/context', () => ({ useOrganization: () => ({ organization: { id: 'org-1' } }) }))
+vi.mock('../../lib/track', () => ({ trackEvent: vi.fn() }))
 vi.mock('./linkStore', () => ({ loadWorkoutLinkLocal: (subjectId: string) => `https://example.test/t#token-local-${subjectId}` }))
 afterEach(() => { cleanup(); m.issue.mockReset() })
 

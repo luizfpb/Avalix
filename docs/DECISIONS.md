@@ -155,6 +155,35 @@ Cole este arquivo no início de chats novos sobre o projeto. Última atualizaç�
 - **Links:** como o texto de ação tem a cor do texto, `a.text-primary` e `button.text-primary` ganham sublinhado fraco por padrão (camada base; o `hover:underline` continua).
 - **Sem mudança:** a marca (`--brand` `#2A0E52`: logo, ícone, `theme-color`, manifest) e os PDFs. Os templates de e-mail do repositório trocaram o botão e os links para grafite; precisam ser colados de novo no painel do Supabase para valer.
 
+## Conversão do teste grátis (0063, 03/12/2026)
+
+- **O pedido:** aumentar a chance de quem testa pagar. Ficaram de fora, por decisão do Luiz, a indicação entre profissionais e os depoimentos.
+- **Medir (0063):**
+  - `get_org_activation(org)` devolve contagens e primeiras datas por organização: alunos, avaliações, planos, links, sessões e sessões registradas pelo aluno.
+  - `app.funil_ativacao` monta o funil por organização e é lida no SQL Editor, fora da API.
+  - `product_events` + `track_event` guardam o que as tabelas não contam, numa lista fechada: onboarding visto, passo aberto, onboarding dispensado, link copiado, link pelo WhatsApp, planos vistos, checkout iniciado e relatório gerado.
+  - Não há ferramenta de terceiros nem dado pessoal, e o teto é de 120 eventos por pessoa por hora. A telemetria nunca derruba a tela: evento inválido ou de quem não é membro é ignorado em silêncio. Cliente em `src/lib/track.ts`.
+- **Primeiros passos no Início:** cinco passos contados pelo dado real, não por clique: aluno, avaliação, treino, link e registro do aluno.
+  - A régua mostra o progresso e o botão leva ao próximo passo.
+  - Some quando tudo foi feito, ou quando é dispensado (dispensa por aparelho).
+  - O último passo, o aluno registrando pelo celular, é o momento em que o app mostra a que veio.
+- **Fim do teste:**
+  - Nos últimos 5 dias, a faixa diz o que a conta já tem ("Até aqui: 6 alunos, 1 avaliação e 14 treinos registrados") e que nada é apagado, só fica em leitura.
+  - A tela de planos ganhou perguntas frequentes (fim do teste, cartão ou Pix, limite só de ativos, troca e cancelamento) e o interruptor dos lembretes por e-mail.
+- **Lembretes por e-mail:**
+  - São no máximo três: boas-vindas, dia 3 e véspera. Cada um aponta o próximo passo que falta.
+  - Envio pela Edge Function `lifecycle-emails` com o Resend, chamada por pg_cron com um segredo próprio. Passo a passo em [`LEMBRETES_EMAIL.md`](LEMBRETES_EMAIL.md).
+  - Até isso ser configurado, nada é enviado; o resto funciona sem ele.
+- **O aluno divulga:** o rodapé do link do treino diz "Treino montado com o Avalix, app de avaliação física e treino para personal trainers" e leva a `/app-para-personal-trainer`.
+- **O profissional parece profissional:**
+  - **Cor do estúdio nos PDFs** (`organizations.pdf_accent`, em Ajustes): entra só onde o roxo era acento (fio do cabeçalho, séries dos gráficos, link de vídeo, régua). A cor é escurecida ou trocada por grafite quando o contraste não chega a 3:1 (linha) ou 4,5:1 (texto). Cores com significado (massa gorda, classificações, ressalvas) não mudam.
+  - **Relatório do mês** (Execução, `monthlyPdf.tsx`): frequência em régua, evolução de carga (até 5 exercícios, e1RM no mês), medidas contra a avaliação anterior, sessões com "como foi" e recado opcional. Previstas = sessões por semana × dias de vigência no mês ÷ 7. Fica fora do pré-cache.
+- **Site:**
+  - Telas reais do app redesenhado (dados de exemplo, WebP fora do pré-cache, versão de celular por `<picture>`) na landing, em `/app-para-personal-trainer` e em `/avaliacao-fisica`.
+  - FAQ "Dados dos alunos e LGPD", com a fonte de cada resposta comentada em `scripts/site/paginas.mjs`.
+  - O HTML é gerado por `scripts/gerar-site.mjs`.
+- **MIGRATION 0063, APLICAR ANTES DO PUSH:** o carimbo e o `EXPECTED_SCHEMA_VERSION` subiram para '0063'. Depois, regenerar o `database.types`. O app aguenta banco sem a 0063 (sem ativação, eventos, cor ou interruptor), mas o gate do deploy exige a ordem certa. Teste pgTAP próprio, com 16 verificações.
+
 ## Identidade visual "Régua" (03/12/2026)
 
 - **O pedido:** frontend profissional e bonito, sem cara de feito por IA. A crítica das capturas (390 e 1440 px, claro e escuro, com o Supabase simulado) apontou: Inter neutra em tudo, roxo da marca só no logo, aviso de teste em caixa no topo de toda tela, Início vazio no computador, sete botões iguais no treino, ficha com cartão dentro de cartão e "Carregando..." solto em 37 lugares.

@@ -10,6 +10,7 @@ import { useAuth } from '../features/auth/context'
 import { downloadBlob } from '../features/reports/download'
 import { logExport } from '../features/reports/audit'
 import { loadOrgLogoDataUrl } from '../features/organization/logo'
+import { orgPdfAccent } from '../features/organization/pdfAccent'
 import { listSubjectCircumferences } from '../features/assessment/api'
 import { sortAssessmentsChronologically } from '../features/assessment/timeline'
 import { protocolLabel } from '../features/assessment/protocols'
@@ -132,6 +133,7 @@ export default function AvaliacaoDetalhe() {
         subjectName: subjectQuery.data?.full_name ?? '',
         evaluatorName,
         logoUrl,
+        accentColor: orgPdfAccent(organization),
         assessment,
         skinfolds,
         circumferences,

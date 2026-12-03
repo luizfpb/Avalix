@@ -10,3 +10,8 @@ verify_jwt = true
 
 [functions.billing-webhook]
 verify_jwt = false
+
+# Lembretes do teste grátis (0063). Chamada pelo agendador do banco, sem JWT,
+# autenticada pelo segredo LIFECYCLE_CRON_SECRET no cabeçalho Authorization.
+[functions.lifecycle-emails]
+verify_jwt = false

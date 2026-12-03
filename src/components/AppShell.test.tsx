@@ -18,6 +18,10 @@ vi.mock('../features/billing/api', () => ({
   },
 }))
 
+vi.mock('../features/activation/api', () => ({
+  useOrgActivation: () => ({ data: null }),
+}))
+
 vi.mock('../features/auth/context', () => ({
   useAuth: () => ({ user: { email: 'profissional@avalix.test' }, signOut: signOutMock }),
 }))

@@ -50,6 +50,9 @@ vi.mock('../features/assessment/hooks', () => ({
   useLastAssessmentBySubject: useLastAssessmentBySubjectMock,
 }))
 
+// Primeiros passos têm teste próprio (FirstSteps.test.tsx).
+vi.mock('../features/activation/FirstSteps', () => ({ FirstSteps: () => null }))
+
 vi.mock('../features/workout/hooks', () => ({
   useOrgActivePlans: useOrgActivePlansMock,
   useOrgWorkoutLogSummary: useOrgWorkoutLogSummaryMock,

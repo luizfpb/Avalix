@@ -92,6 +92,7 @@ export default defineConfig({
           "**/assessmentPdf-*.js",
           "**/workoutPdf-*.js",
           "**/fitnessPdf-*.js",
+          "**/monthlyPdf-*.js",
           "**/poseDetect-*.js",
           "**/vision_bundle-*.js",
         ],

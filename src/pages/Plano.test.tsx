@@ -6,10 +6,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Plano from './Plano'
 import type { OrgBilling } from '../features/billing/rules'
 
-const { useOrgBillingMock, billingRequestMock } = vi.hoisted(() => ({
+const { useOrgBillingMock, billingRequestMock, trackMock } = vi.hoisted(() => ({
   useOrgBillingMock: vi.fn(),
   billingRequestMock: vi.fn(),
+  trackMock: vi.fn(),
 }))
+
+vi.mock('../lib/track', () => ({ trackEvent: trackMock }))
 
 vi.mock('../features/organization/context', () => ({
   useOrganization: () => ({ organization: { id: 'org-1', name: 'Estúdio', subject_term: 'aluno' }, role: 'owner' }),
@@ -88,6 +91,15 @@ describe('Plano', () => {
       })
     )
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://sandbox.asaas.com/checkoutSession/show?id=chk'))
+    expect(trackMock).toHaveBeenCalledWith('org-1', 'planos_vistos', { status: 'trial' })
+    expect(trackMock).toHaveBeenCalledWith('org-1', 'checkout_iniciado', { metodo: 'cartao', plano: 'ate30', ciclo: 'yearly' })
+  })
+
+  it('responde o que acontece no fim do teste: nada é apagado, fica só leitura', () => {
+    renderPage(billing())
+    fireEvent.click(screen.getByText('O que acontece quando o teste grátis acaba?'))
+    expect(screen.getByText(/Nada é apagado\. Sem assinatura, a conta fica só para leitura/)).toBeTruthy()
+    expect(screen.getByText(/Só alunos ativos contam/)).toBeTruthy()
   })
 
   it('Pix pede nome e CPF válido e mostra o link da fatura', async () => {

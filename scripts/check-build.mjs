@@ -41,6 +41,7 @@ const FORBIDDEN_PRECACHE = [
   /assessmentPdf-/,
   /workoutPdf-/,
   /fitnessPdf-/,
+  /monthlyPdf-/,
   /poseDetect-/,
   /vision_bundle-/,
 ]

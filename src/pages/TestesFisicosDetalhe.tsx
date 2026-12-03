@@ -12,6 +12,7 @@ import { subjectTermLabels } from '../lib/subjectTerm'
 import { Button } from '@/components/ui/button'
 import { useOrganization } from '../features/organization/context'
 import { loadOrgLogoDataUrl } from '../features/organization/logo'
+import { orgPdfAccent } from '../features/organization/pdfAccent'
 import { useAuth } from '../features/auth/context'
 import { useSubject } from '../features/subjects/hooks'
 import { useDeleteFitnessTest, useFitnessTest, useFitnessTests } from '../features/fitness/hooks'
@@ -105,6 +106,7 @@ export default function TestesFisicosDetalhe() {
         subjectLabel: subjectTermLabels(organization?.subject_term).singularCap,
         evaluatorName,
         logoUrl,
+        accentColor: orgPdfAccent(organization),
         sex,
         ageYears: age,
         testedAt: test.tested_at,

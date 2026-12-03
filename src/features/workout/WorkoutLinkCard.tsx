@@ -6,6 +6,8 @@ import { ListSkeleton } from '@/components/Skeleton'
 import { normalizeDbError } from '../../lib/errors'
 import { useIssueWorkoutLink, useRevokeWorkoutLink, useWorkoutLink } from './hooks'
 import { loadWorkoutLinkLocal } from './linkStore'
+import { useOrganization } from '../organization/context'
+import { trackEvent } from '../../lib/track'
 
 function dataBr(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
@@ -43,6 +45,7 @@ function WorkoutLinkCardContent({
   subjectName,
   orgName,
 }: WorkoutLinkCardProps) {
+  const { organization } = useOrganization()
   const linkQuery = useWorkoutLink(subjectId)
   const issue = useIssueWorkoutLink(subjectId)
   const revoke = useRevokeWorkoutLink(subjectId)
@@ -76,6 +79,7 @@ function WorkoutLinkCardContent({
     try {
       await navigator.clipboard.writeText(url)
       setCopiado(true)
+      trackEvent(organization?.id, 'link_treino_copiado')
     } catch {
       // clipboard bloqueado: o botão segue clicável e o link está à vista
     }
@@ -127,6 +131,7 @@ function WorkoutLinkCardContent({
                     href={`https://wa.me/?text=${encodeURIComponent(`${mensagem} ${url}`)}`}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() => trackEvent(organization?.id, 'link_treino_whatsapp')}
                   >
                     <MessageCircle /> WhatsApp
                   </a>

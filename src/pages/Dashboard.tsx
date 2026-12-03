@@ -32,6 +32,7 @@ import { subjectTermLabels } from '../lib/subjectTerm'
 import { QueryError } from '../components/QueryError'
 import { Ruler } from '../components/Ruler'
 import { ListSkeleton } from '../components/Skeleton'
+import { FirstSteps } from '../features/activation/FirstSteps'
 import { useClock } from '../lib/useClock'
 
 type Filtro = 'todos' | 'reavaliar' | 'sem-treino' | 'adesao'
@@ -286,6 +287,10 @@ export default function Dashboard() {
             ) : null}
           </div>
         </div>
+      ) : null}
+
+      {!hasLoadError && !isEmpty && orgId ? (
+        <FirstSteps orgId={orgId} firstSubjectId={rows[0]?.subjectId ?? null} labels={labels} />
       ) : null}
 
       {!hasLoadError ? (

@@ -1,17 +1,34 @@
 import { Image, Path, StyleSheet, Svg, View } from '@react-pdf/renderer'
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { sanitizePdfText, Text } from './pdfText'
 import { BRAND_LOGO } from '../../brand/paths'
+import { resolvePdfAccent, type PdfAccent } from './accent'
 
 // A estrutura é a da Clareza, aprovada em 08/09/2026 (docs/PDFS_CLAREZA.md).
 // Desde out/2026 o papel fala a mesma língua das telas: Inter, cinzas neutros e
 // o roxo da marca só onde ele informa (séries dos gráficos e links). Nada de
-// faixa lilás, barra lateral, rótulo em caixa alta ou frase de efeito.
+// faixa lilás, barra lateral, rótulo em caixa alta ou frase de efeito. Desde a
+// 0063 esse roxo é trocado pela cor do estúdio, quando ele escolhe uma.
 export const palette = {
   plum: '#2A0E52', violet: '#66539A', magenta: '#AD567B',
   green: '#287A63', amber: '#885019', blue: '#39779B',
   ink: '#18181B', muted: '#5F5F69', hairline: '#E4E4E7', rule: '#D4D4D8',
   surface: '#F4F4F5', paper: '#FFFFFF',
+}
+
+// Cor do estúdio (0063). Ela entra onde o roxo era acento: séries dos
+// gráficos, link do vídeo, a régua do relatório do mês e um fio fino abaixo
+// do logo. As cores com significado (magenta da massa gorda, verde e âmbar das
+// classificações, âmbar das ressalvas) não mudam: trocar essas seria trocar a
+// leitura do laudo. Vai por contexto para não atravessar cada componente.
+const AccentContext = createContext<PdfAccent>(resolvePdfAccent(null))
+
+export function AccentProvider({ color, children }: { color?: string | null; children: ReactNode }) {
+  return <AccentContext.Provider value={resolvePdfAccent(color)}>{children}</AccentContext.Provider>
+}
+
+export function useAccent(): PdfAccent {
+  return useContext(AccentContext)
 }
 
 export const pdfTheme = StyleSheet.create({
@@ -31,6 +48,15 @@ export const pdfTheme = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 24,
+  },
+  // Com cor do estúdio, o fio fica entre a marca e o título, como no papel
+  // timbrado. A margem total continua a mesma do cabeçalho sem fio.
+  headerRowRuled: {
+    marginBottom: 12,
+  },
+  headerRule: {
+    height: 1.4,
+    marginBottom: 12,
   },
   // Só a altura é fixa: a largura sai da proporção da imagem, então logo
   // quadrada não fica perdida numa caixa larga e a horizontal ganha espaço.
@@ -193,12 +219,14 @@ export function ReportHeader({ logoUrl, orgName, title, subtitle }: {
   title: string
   subtitle?: string | null
 }) {
+  const accent = useAccent()
   return (
     <View style={pdfTheme.header} wrap={false}>
-      <View style={pdfTheme.headerRow}>
+      <View style={accent.custom ? [pdfTheme.headerRow, pdfTheme.headerRowRuled] : pdfTheme.headerRow}>
         {logoUrl ? <Image src={logoUrl} style={pdfTheme.logo} /> : null}
         <Text style={pdfTheme.org}>{orgName}</Text>
       </View>
+      {accent.custom ? <View style={[pdfTheme.headerRule, { backgroundColor: accent.fill }]} /> : null}
       <Text style={pdfTheme.title}>{title}</Text>
       {subtitle ? <Text style={pdfTheme.subtitle}>{subtitle}</Text> : null}
     </View>

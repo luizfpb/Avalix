@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, ExternalLink } from 'lucide-react'
+import { Check, ChevronDown, ExternalLink } from 'lucide-react'
 import { useOrganization } from '../features/organization/context'
 import { useAuth } from '../features/auth/context'
 import { validCpfCnpj } from '../../supabase/functions/_shared/billing'
@@ -24,6 +24,8 @@ import {
   type OrgBilling,
 } from '../features/billing/rules'
 import { subjectTermLabels } from '../lib/subjectTerm'
+import { trackEvent } from '../lib/track'
+import { supabase } from '../lib/supabase'
 import { normalizeDbError } from '../lib/errors'
 import { onRadioKeyDown, radioTabIndex } from '../lib/radioGroup'
 import { Button } from '@/components/ui/button'
@@ -53,6 +55,12 @@ export default function Plano() {
   const [pixUrl, setPixUrl] = useState<string | null>(null)
 
   const billing = query.data
+  const billingLoaded = !!billing
+  useEffect(() => {
+    if (billingLoaded) trackEvent(orgId, 'planos_vistos', { status: billing?.status ?? '' })
+    // uma vez por visita, quando o estado da assinatura chega
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billingLoaded, orgId])
   const waiting =
     (retorno === 'ok' || retorno === 'pix') &&
     !!billing && billing.status !== 'active' && billing.status !== 'courtesy'
@@ -109,6 +117,8 @@ export default function Plano() {
               Só o dono ou um administrador da organização gerencia a assinatura.
             </p>
           )}
+          {billing.status === 'trial' && billing.can_manage ? <TrialReminders /> : null}
+          <BillingFaq subjectPlural={terms.plural} />
           <FinePrint />
         </>
       )}
@@ -293,6 +303,7 @@ function PlanPicker({
   }
 
   function payWithCard(plan: BillingPlan) {
+    trackEvent(orgId, 'checkout_iniciado', { metodo: 'cartao', plano: plan.id, ciclo: cycle })
     void run('card', async () => {
       const { url } = await billingRequest(orgId, { action: 'checkout', plan: plan.id, cycle, method: 'card' })
       if (!url) throw new Error('O serviço de pagamento não devolveu o link.')
@@ -301,6 +312,7 @@ function PlanPicker({
   }
 
   function payWithPix(plan: BillingPlan, payer: { name: string; cpf_cnpj: string; email?: string }) {
+    trackEvent(orgId, 'checkout_iniciado', { metodo: 'pix', plano: plan.id, ciclo: cycle })
     void run('pix', async () => {
       const { url } = await billingRequest(orgId, {
         action: 'checkout',
@@ -638,6 +650,100 @@ function PaymentChooser({
         ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+// As dúvidas que seguram a assinatura, respondidas onde ela acontece. Cada
+// resposta segue a regra do banco (app.org_access, 0049/0052) e o fluxo do
+// Asaas; mudou a regra, muda o texto.
+function BillingFaq({ subjectPlural }: { subjectPlural: string }) {
+  const items: [string, string][] = [
+    [
+      'O que acontece quando o teste grátis acaba?',
+      `Nada é apagado. Sem assinatura, a conta fica só para leitura: você continua vendo ${subjectPlural}, avaliações, treinos e relatórios, mas não cria nem edita. Assinou, volta tudo na hora.`,
+    ],
+    [
+      'Preciso de cartão para testar?',
+      'Não. O teste de 14 dias libera todos os recursos sem pedir cartão. Você só informa o pagamento quando decidir assinar.',
+    ],
+    [
+      'Cartão ou Pix?',
+      'Os dois. No cartão a cobrança se renova sozinha. No Pix sai uma fatura por ciclo, mensal ou anual, para pagar pelo app do banco.',
+    ],
+    [
+      `Como conta o limite de ${subjectPlural}?`,
+      `Só ${subjectPlural} ativos contam. Quem parou pode ser inativado na ficha: o histórico fica guardado e a vaga é liberada.`,
+    ],
+    [
+      'Posso trocar de plano ou cancelar?',
+      'Pode, aqui mesmo, quando quiser e sem multa. Desistiu em até 7 dias da primeira cobrança, devolvemos o valor integral.',
+    ],
+  ]
+  return (
+    <section aria-labelledby="faq-plano-titulo" className="space-y-2">
+      <h2 id="faq-plano-titulo" className="text-base font-semibold">
+        Perguntas frequentes
+      </h2>
+      <div className="divide-y border-y">
+        {items.map(([q, a]) => (
+          <details key={q} className="group py-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              {q}
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="mt-2 text-sm text-muted-foreground">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// Lembretes do teste por e-mail (0063): boas-vindas, dia 3 e véspera do fim.
+// O dono pode desligar. A coluna só existe depois da 0063; sem ela o
+// interruptor não aparece.
+function TrialReminders() {
+  const { organization, refresh } = useOrganization()
+  const current = (organization as { lifecycle_emails?: boolean } | null)?.lifecycle_emails
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (typeof current !== 'boolean' || !organization) return null
+
+  async function toggle(next: boolean) {
+    setSaving(true)
+    setError(null)
+    const { error: err } = await supabase
+      .from('organizations')
+      .update({ lifecycle_emails: next } as never)
+      .eq('id', organization!.id)
+    if (err) setError('Não foi possível salvar. Tente de novo.')
+    else await refresh()
+    setSaving(false)
+  }
+
+  return (
+    <div className="space-y-1">
+      <label className="flex items-start gap-2.5 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4"
+          checked={current}
+          disabled={saving}
+          onChange={(e) => void toggle(e.target.checked)}
+        />
+        <span>
+          Receber por e-mail dicas e o aviso de fim do teste
+          <span className="block text-xs text-muted-foreground">
+            No máximo três mensagens durante o teste, para o e-mail do dono da conta.
+          </span>
+        </span>
+      </label>
+      {error ? (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
   )
 }
 

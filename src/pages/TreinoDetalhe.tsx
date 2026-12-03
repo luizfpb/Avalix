@@ -43,6 +43,7 @@ import { weekSessionLabels } from '../features/workout/progress'
 import { downloadBlob } from '../features/reports/download'
 import { logDataAction, logExport } from '../features/reports/audit'
 import { loadOrgLogoDataUrl } from '../features/organization/logo'
+import { orgPdfAccent } from '../features/organization/pdfAccent'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -248,6 +249,7 @@ export default function TreinoDetalhe() {
       subjectName: subjectQuery.data?.full_name ?? '',
       evaluatorName,
       logoUrl,
+      accentColor: orgPdfAccent(organization),
       plan,
       days,
       exercises,

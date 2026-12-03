@@ -169,3 +169,28 @@ describe('Ajustes: envio do logo pelo teclado', () => {
   })
 })
 
+
+describe('Ajustes: cor dos relatórios', () => {
+  it('escolhe uma cor pronta e grava no formato do banco', async () => {
+    signedLogoUrlMock.mockResolvedValue(null)
+    renderPage()
+    fireEvent.click(screen.getByRole('radio', { name: 'Petróleo' }))
+    expect(screen.getByLabelText('Código da cor')).toHaveProperty('value', '#0E5E63')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar cor' }))
+    await waitFor(() => expect(updateMock).toHaveBeenCalledWith({ pdf_accent: '#0E5E63' }))
+    expect(refreshMock).toHaveBeenCalled()
+    expect(await screen.findByText('Cor salva. Os próximos PDFs saem com ela.')).toBeTruthy()
+  })
+
+  it('código inválido não salva; cor clara avisa o que muda no PDF', () => {
+    signedLogoUrlMock.mockResolvedValue(null)
+    renderPage()
+    const input = screen.getByLabelText('Código da cor')
+    fireEvent.change(input, { target: { value: '#12' } })
+    expect(screen.getByText('Use o formato #RRGGBB, por exemplo #1F3A5F.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Salvar cor' })).toHaveProperty('disabled', true)
+    fireEvent.change(input, { target: { value: 'f2c94c' } })
+    expect(screen.getByText(/as linhas saem num tom mais escuro/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Salvar cor' })).toHaveProperty('disabled', false)
+  })
+})

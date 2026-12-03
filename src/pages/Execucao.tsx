@@ -83,6 +83,7 @@ import { SessionEditForm, type EditableSessionSet, type SessionEditValues } from
 import type { WorkoutLogRow } from '../features/workout/api'
 import { ReadOnlyNotice } from '../components/ReadOnlyGate'
 import { Ruler } from '../components/Ruler'
+import { MonthlyReportCard } from '../features/workout/MonthlyReportCard'
 import { ListSkeleton, PageSkeleton } from '@/components/Skeleton'
 
 function dateIso(d: Date): string {
@@ -310,6 +311,17 @@ export default function Execucao() {
         </div>
 
         <div className="min-w-0 space-y-6 xl:col-start-2 xl:row-start-2 xl:self-start">
+          {!historyDegraded && !historyLoading ? (
+            <MonthlyReportCard
+              detail={detail}
+              logs={logs}
+              history={historyQuery.data ?? []}
+              names={names}
+              startedOn={startedOn}
+              sessionsPerWeek={sessionsPerWeekCount}
+              now={now}
+            />
+          ) : null}
           <section className="space-y-3">
             <h2 className="text-base font-semibold">Sessões registradas</h2>
             {logsQuery.isError ? (

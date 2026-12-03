@@ -16,6 +16,7 @@ import { LIMITE_BLOCO_ATOMICO, estimateTextHeight } from './pdfLayout'
 import { goalLabel } from '../workout/volume'
 import type { ExerciseVideo } from '../workout/demo'
 import {
+  AccentProvider,
   InfoCard,
   MethodNote,
   ReportFooter,
@@ -26,6 +27,7 @@ import {
   issueNote,
   palette,
   pdfTheme,
+  useAccent,
   type InfoItem,
 } from './pdfTheme'
 
@@ -54,6 +56,8 @@ export type WorkoutPdfData = {
   }
   // logo da org como data URL (branding); ausente = plaqueta AVALIX
   logoUrl?: string | null
+  // cor do estúdio (#RRGGBB); ausente = o roxo de sempre
+  accentColor?: string | null
 }
 
 const styles = StyleSheet.create({
@@ -258,12 +262,13 @@ export function estimateWorkoutExerciseHeight(
 
 function VideoLink({ video }: { video: ExerciseVideo }) {
   const busca = video.kind === 'search'
+  const accent = useAccent()
   return (
     <Link src={video.url} style={styles.videoLink}>
       <Svg width={6} height={6} viewBox="0 0 6 6" style={{ marginRight: 3 }}>
-        <Polygon points="0.5,0 6,3 0.5,6" fill={busca ? palette.muted : palette.violet} />
+        <Polygon points="0.5,0 6,3 0.5,6" fill={busca ? palette.muted : accent.fill} />
       </Svg>
-      <Text style={[styles.videoText, ...(busca ? [styles.videoTextSearch] : [])]}>
+      <Text style={[styles.videoText, { color: accent.text }, ...(busca ? [styles.videoTextSearch] : [])]}>
         {busca ? 'Buscar vídeo no YouTube' : 'Ver vídeo da execução'}
       </Text>
     </Link>
@@ -816,5 +821,5 @@ function WorkoutDoc({ data }: { data: WorkoutPdfData }) {
 
 export async function generateWorkoutPdf(data: WorkoutPdfData): Promise<Blob> {
   registerReportFonts()
-  return pdf(<WorkoutDoc data={data} />).toBlob()
+  return pdf(<AccentProvider color={data.accentColor}><WorkoutDoc data={data} /></AccentProvider>).toBlob()
 }
