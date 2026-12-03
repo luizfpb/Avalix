@@ -27,7 +27,7 @@ npx supabase secrets set RESEND_API_KEY=COLE_A_CHAVE LIFECYCLE_FROM="Avalix <con
 4. Publique a função:
 
 ```cmd
-npx supabase functions deploy lifecycle-emails --no-verify-jwt
+npx supabase functions deploy lifecycle-emails --no-verify-jwt --use-api
 ```
 
 5. Agende a chamada diária (10h de Brasília = 13h UTC) no SQL Editor. Antes, ative as extensões `pg_cron` e `pg_net` em Database → Extensions.

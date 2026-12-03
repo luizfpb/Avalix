@@ -31,7 +31,7 @@ jobs:
       - name: Inicia Supabase local e aplica todas as migrations
         run: |
           npx supabase start
-          npx supabase db reset --local
+          npx supabase db reset
       - name: Testes pgTAP
         run: npx supabase test db
       - name: Encerra Supabase local

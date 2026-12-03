@@ -56,7 +56,7 @@ Quando um comando precisar obrigatoriamente ser CMD, avisar com destaque.
 Exemplo:
 
 ```cmd
-npx supabase gen types typescript --linked > src\lib\database.types.ts
+npx supabase gen types typescript --remote > src\lib\database.types.ts
 ```
 
 Observação: esse comando deve rodar no CMD, pois o `>` do PowerShell pode gerar arquivo UTF-16 e quebrar o TypeScript.
@@ -311,7 +311,7 @@ Regras:
 Comando de types:
 
 ```cmd
-npx supabase gen types typescript --linked > src\lib\database.types.ts
+npx supabase gen types typescript --remote > src\lib\database.types.ts
 ```
 
 Rodar no CMD, não PowerShell.

@@ -93,7 +93,7 @@ Aplique `0049_assinatura.sql` no SQL Editor do Supabase e regenere os tipos
 pelo CMD:
 
 ```cmd
-npx supabase gen types typescript --linked > src\lib\database.types.ts
+npx supabase gen types typescript --remote > src\lib\database.types.ts
 ```
 
 **Atenção:** o gate do deploy exige a migration mais recente (hoje `0058`).

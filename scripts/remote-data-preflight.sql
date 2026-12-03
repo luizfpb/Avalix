@@ -1,6 +1,6 @@
 -- Somente leitura. Retorna apenas contagens, nunca dados pessoais.
 -- Use antes e depois da migration e guarde a saida junto do registro do rollout:
--- npx supabase db query --linked --file scripts/remote-data-preflight.sql
+-- npx supabase db query --remote --file scripts/remote-data-preflight.sql
 
 with metrics(metric, value) as (
   values

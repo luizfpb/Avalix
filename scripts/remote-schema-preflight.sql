@@ -1,5 +1,5 @@
 -- Somente leitura. Use com:
--- npx supabase db query --linked --file scripts/remote-schema-preflight.sql
+-- npx supabase db query --remote --file scripts/remote-schema-preflight.sql
 --
 -- Este diagnostico NAO altera schema, dados nem o historico de migrations.
 -- Ele existe porque migrations aplicadas pelo SQL Editor podem estar presentes
